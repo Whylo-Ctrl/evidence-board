@@ -257,6 +257,7 @@ button{cursor:pointer;touch-action:manipulation}
 .vignette{z-index:6;background:radial-gradient(135% 105% at 50% 38%, transparent 46%, rgba(0,0,0,.6) 100%)}
 
 /* ---------- items ---------- */
+.item.onwall{visibility:hidden;pointer-events:none}
 .item{position:absolute;transform-origin:50% 12px;transform:rotate(var(--rot,0deg)) scale(var(--lift,1));touch-action:none;cursor:grab;
   box-shadow:0 7px 14px rgba(0,0,0,.42), 0 1px 2px rgba(0,0,0,.5);transition:box-shadow .15s}
 .item.dragging{--lift:1.04;cursor:grabbing;box-shadow:0 20px 30px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4);transition:none}
@@ -1037,6 +1038,7 @@ function redacted(text) {
   if (last < text.length) out.push(document.createTextNode(text.slice(last)));
   return out;
 }
+const WALL_SIDES = ["back", "front", "left", "right"];
 function sanitize(d) {
   if (!d || typeof d !== "object" || !["photo", "paper", "note"].includes(d.type)) return null;
   const str = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
@@ -1045,6 +1047,8 @@ function sanitize(d) {
   if (d.type === "photo") Object.assign(out, {caption: str(d.caption, 80), tag: str(d.tag, 14), imgRev: +d.imgRev || 0, style: PHOTO_STYLES.includes(d.style) ? d.style : "polaroid"});
   if (d.type === "note") Object.assign(out, {text: str(d.text, 140), color: NOTE_COLORS[d.color] ? d.color : "yellow"});
   if (d.type === "paper") Object.assign(out, {variant: ["case", "clip", "card", "map"].includes(d.variant) ? d.variant : "doc", title: str(d.title, 70), body: str(d.body, 1500), stamp: STAMPS.some(s => s[0] === d.stamp) ? d.stamp : ""});
+  // pinned to a wall of the 3D room instead of the board: which wall, along it (u) and height (v), in metres
+  if (d.wall && typeof d.wall === "object" && WALL_SIDES.includes(d.wall.s)) out.wall = {s: d.wall.s, u: clamp(+d.wall.u || 0, -2.9, 2.9), v: clamp(+d.wall.v || 1.5, 0.3, 2.8)};
   return out;
 }
 function describe(d) {
@@ -1115,6 +1119,7 @@ function place(rec) {
   el.style.zIndex = d.z || 1;
   el.style.setProperty("--rot", (d.rot || 0) + "deg");
   el.style.setProperty("--pin", colorHex(S.players[d.by]?.color));
+  el.classList.toggle("onwall", !!d.wall);
 }
 function renderItem(id, raw) {
   const d = sanitize(raw);
@@ -1176,7 +1181,7 @@ function renderLink(id, raw) {
 }
 function pinPoint(id) {
   const r = S.items.get(id);
-  return r ? {x: r.data.x + widthOf(r.data) / 2, y: r.data.y + PIN_Y} : null;
+  return r && !r.data.wall ? {x: r.data.x + widthOf(r.data) / 2, y: r.data.y + PIN_Y} : null; // strings only show between items on the board
 }
 const itemPinHex = itemId => colorHex(S.players[S.items.get(itemId)?.data.by]?.color);
 function placeHead(hg, p, hex) {
@@ -1743,7 +1748,7 @@ function openEditor(id, draft) {
 
     sheet.append(h("div", {class: "foot"},
       h("button", {type: "button", class: "btn", text: "Cancel", onclick: closeModal}),
-      h("button", {type: "button", class: "btn primary", text: isNew ? "Pin to board" : "Save", onclick: save})));
+      h("button", {type: "button", class: "btn primary", text: isNew ? (d._wall ? "Pin to wall" : "Pin to board") : "Save", onclick: save})));
 
     function fields() {
       if (d.type === "photo") return {type: "photo", style: d.style || "polaroid", caption: (d.caption || "").trim(), tag: (d.tag || "").trim()};
@@ -1756,14 +1761,15 @@ function openEditor(id, draft) {
         if (f.type !== "photo") f.shape = Math.floor(Math.random() * 1000);
         const nid = uid(), w = widthOf(f), eh = EST_H[f.type === "paper" ? f.variant : f.type], spot = freeSpot(w, eh);
         const item = {...f, x: spot.x, y: spot.y, rot: +rand(-4.5, 4.5).toFixed(1), z: nextZ(), by: S.me.id, at: Date.now()};
-        if (S.view.s < 0.5) zoomTo(spot.x + w / 2, spot.y + eh / 2, 0.62); else ensureVisible(spot.x, spot.y, w, eh);
+        if (d._wall) item.wall = d._wall;
+        else if (S.view.s < 0.5) zoomTo(spot.x + w / 2, spot.y + eh / 2, 0.62); else ensureVisible(spot.x, spot.y, w, eh);
         const run = async () => {
           if (f.type === "photo") { await S.store.setImage(S.code, nid, imgUrl); item.imgRev = 1; }
           S.justAdded = nid;
           await S.store.setItem(S.code, nid, item);
         };
         run().catch(saveFailed);
-        thunk();
+        if (!d._wall) thunk();
       } else {
         if (!S.items.has(id)) { closeModal(); return; }
         const run = async () => {
@@ -2030,7 +2036,7 @@ function paintBoard() {
   ctx.setTransform(k, 0, 0, k, -rx * k, -ry * k);
   const sc = sceneOf(S.meta);
   if (BOARD_IMG[sc.board]) { const b = cachedImg(BOARD_IMG[sc.board]); if (b) ctx.drawImage(b, BOARD.x, BOARD.y, BOARD.w, BOARD.h); else { ctx.fillStyle = "#8a6a45"; ctx.fillRect(BOARD.x, BOARD.y, BOARD.w, BOARD.h); } }
-  const recs = [...S.items.entries()].sort((a, b) => (a[1].data.z || 0) - (b[1].data.z || 0));
+  const recs = [...S.items.entries()].filter(([, r]) => !r.data.wall).sort((a, b) => (a[1].data.z || 0) - (b[1].data.z || 0));
   for (const [id, rec] of recs) paintItem(ctx, id, rec);
   // string, sagging a little between pins
   ctx.lineCap = "round";
@@ -2055,7 +2061,70 @@ function paintBoard() {
     }
   }
   R3?.refreshBoard();
+  paintWalls();
 }
+// items pinned to the room's walls: each painted onto its own little picture for the 3D room
+const wallCanvases = new Map();
+function paintWalls() {
+  if (!R3) return;
+  const list = [], pad = 70, sc = TOUCH ? 1.2 : 1.8;
+  const recs = [...S.items.entries()].filter(([, r]) => r.data.wall).sort((a, b) => (a[1].data.z || 0) - (b[1].data.z || 0));
+  for (const [id, rec] of recs) {
+    const d = rec.data, w = widthOf(d), hh = rec.el.offsetHeight || EST_H[d.type === "paper" ? d.variant : d.type] || 200;
+    const cw = Math.round((w + pad * 2) * sc), ch = Math.round((hh + pad * 2) * sc);
+    let c = wallCanvases.get(id);
+    if (!c || c.width !== cw || c.height !== ch) { c = document.createElement("canvas"); c.width = cw; c.height = ch; wallCanvases.set(id, c); }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch);
+    ctx.setTransform(sc, 0, 0, sc, (pad - d.x) * sc, (pad - d.y) * sc);
+    paintItem(ctx, id, rec);
+    list.push({id, side: d.wall.s, u: d.wall.u, v: d.wall.v, canvas: c, w: (w + pad * 2) / 1000, h: (hh + pad * 2) / 1000});
+  }
+  for (const id of [...wallCanvases.keys()]) if (!S.items.get(id)?.data.wall) wallCanvases.delete(id);
+  R3.setWallItems(list);
+}
+// clicking a bare wall spot pins something there; clicking a wall item opens its menu
+let wallMove = null;
+function wallClicked(spot) {
+  const wall = {s: spot.side, u: spot.u, v: spot.v};
+  if (wallMove) {
+    const id = wallMove; wallMove = null; $("#exploreHint").textContent = exploreHintText();
+    if (S.items.has(id)) S.store.updateItem(S.code, id, {wall}).catch(saveFailed);
+    return;
+  }
+  const onBoard = [...S.items.entries()].filter(([, r]) => !r.data.wall);
+  openModal(sheet => {
+    sheet.setAttribute("aria-label", "Pin to the wall");
+    const pick = h("select", {class: "line-in"}, h("option", {value: "", text: "Choose an item on the board"}), ...onBoard.map(([id, r]) => h("option", {value: id, text: describe(r.data).slice(0, 60)})));
+    sheet.append(h("h2", {text: "Pin to the wall"}),
+      h("p", {class: "hint", style: "margin-top:-8px", text: "Put something new on this spot, or take an item off the board and hang it here. Everyone in the case sees it."}),
+      h("div", {class: "row", style: "margin-bottom:18px"},
+        h("button", {type: "button", class: "btn", text: "Photo", onclick: async () => { closeModal(); const img = await pickPhoto(); if (img) openEditor(null, {type: "photo", caption: "", tag: "EV-" + Math.floor(1000 + Math.random() * 9000), _img: img, _wall: wall}); }}),
+        h("button", {type: "button", class: "btn", text: "Paper", onclick: () => { closeModal(); openEditor(null, {type: "paper", variant: "doc", title: "", body: "", stamp: "", _wall: wall}); }}),
+        h("button", {type: "button", class: "btn", text: "Post-it", onclick: () => { closeModal(); openEditor(null, {type: "note", text: "", color: "yellow", _wall: wall}); }})),
+      onBoard.length ? h("label", {class: "field"}, h("span", {text: "Or move an item from the board"}), pick) : "",
+      h("div", {class: "foot"}, h("button", {type: "button", class: "btn", text: "Cancel", onclick: closeModal}),
+        onBoard.length ? h("button", {type: "button", class: "btn primary", text: "Hang it here", onclick: () => { if (!pick.value) { pick.focus(); return; } S.store.updateItem(S.code, pick.value, {wall}).catch(saveFailed); closeModal(); }}) : ""));
+  });
+}
+function wallItemClicked(id) {
+  const rec = S.items.get(id); if (!rec) return;
+  wallMove = null; $("#exploreHint").textContent = exploreHintText();
+  openModal(sheet => {
+    sheet.setAttribute("aria-label", "On the wall");
+    sheet.append(h("h2", {text: "On the wall"}), h("p", {class: "hint", style: "margin-top:-8px", text: describe(rec.data)}),
+      h("div", {class: "row"},
+        h("button", {type: "button", class: "btn", text: "Edit", onclick: () => { closeModal(); openEditor(id); }}),
+        h("button", {type: "button", class: "btn", text: "Move", onclick: () => { closeModal(); wallMove = id; $("#exploreHint").textContent = "Click a spot on any wall to move it there · Esc to cancel"; }}),
+        h("button", {type: "button", class: "btn", text: "Put on the board", onclick: () => {
+          const d = rec.data, w = widthOf(d), spot = freeSpot(w, EST_H[d.type === "paper" ? d.variant : d.type] || 200);
+          S.store.updateItem(S.code, id, {wall: null, x: spot.x, y: spot.y, z: nextZ()}).catch(saveFailed); closeModal(); toast("Moved to the board.");
+        }}),
+        h("button", {type: "button", class: "btn danger", text: "Remove", onclick: async () => { closeModal(); await askRemove(id); }})),
+      h("div", {class: "foot"}, h("button", {type: "button", class: "btn", text: "Close", onclick: closeModal})));
+  });
+}
+const exploreHintText = () => TOUCH ? "Drag to look · Tap the board · Tap a wall to pin" : "Drag to look around · WASD to walk · Click the board to work on it · Click a wall to pin something";
 function queuePaint() { if (!exploring || paintQueued) return; paintQueued = true; setTimeout(paintBoard, 250); }
 async function openExplore(opts = {}) {
   if (!CAN3D) throw new Error("no webgl");
@@ -2064,12 +2133,12 @@ async function openExplore(opts = {}) {
   deselect(); hideCut(); setMode(null);
   const cv = $("#room3d");
   cv.hidden = false; cv.classList.remove("fade");
-  $("#exploreHint").textContent = TOUCH ? "Drag to look · Tap the board" : "Drag to look around · WASD to walk · Click the board to work on it";
+  $("#exploreHint").textContent = exploreHintText();
   $("#exploreHint").hidden = false;
   $("#viewBtn").textContent = "Board"; $("#viewBtn").title = "Walk up to the board";
   if (!boardCanvas) { boardCanvas = document.createElement("canvas"); const big = !TOUCH; boardCanvas.width = big ? 2048 : 1400; boardCanvas.height = Math.round(boardCanvas.width * (BOARD.h + TEX_MARGIN * 2) / (BOARD.w + TEX_MARGIN * 2)); }
   if (!R3mods) {
-    const [THREE, mod] = await Promise.all([import("three"), import("./room3d.js?v=20261111h")]);
+    const [THREE, mod] = await Promise.all([import("three"), import("./room3d.js?v=20261212a")]);
     const addons = {};
     await Promise.all((TOUCH ? ADDONS_PHONE : ADDONS_ALL).map(p => import("three/addons/" + p).then(m => Object.assign(addons, m)).catch(() => {})));
     R3mods = [THREE, mod, addons];
@@ -2077,7 +2146,7 @@ async function openExplore(opts = {}) {
   if (!exploring) return;
   if (!R3) {
     const [THREE, mod, addons] = R3mods;
-    R3 = mod.createRoom(THREE, {canvas: cv, boardCanvas, mobile: TOUCH, addons, audio: roomAudio(), reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, onFocused: closeExplore, onTray: () => openDice()});
+    R3 = mod.createRoom(THREE, {canvas: cv, boardCanvas, mobile: TOUCH, addons, audio: roomAudio(), reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, onFocused: closeExplore, onTray: () => openDice(), onWall: wallClicked, onWallItem: wallItemClicked});
     applyLook();
   }
   R3.setScene(sceneOf(S.meta));
@@ -2448,6 +2517,7 @@ $("#tray").addEventListener("click", async e => {
 });
 addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (wallMove) { wallMove = null; $("#exploreHint").textContent = exploreHintText(); return; }
   if (!$("#confirm").hidden) S.confirmDone?.(false);
   else if (!$("#modal").hidden) closeModal();
   else if (S.cutLink || S.cutMark) hideCut();

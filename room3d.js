@@ -26,7 +26,7 @@ const STYLES = {
 };
 
 export function createRoom(THREE, opts) {
-  const {canvas, boardCanvas, mobile, onFocused, onTray, reducedMotion, addons = {}, audio = null} = opts;
+  const {canvas, boardCanvas, mobile, onFocused, onTray, onWall, onWallItem, reducedMotion, addons = {}, audio = null} = opts;
   const renderer = new THREE.WebGLRenderer({canvas, antialias: !mobile, powerPreference: mobile ? "low-power" : "high-performance"});
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.5 : addons.EffectComposer ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -97,6 +97,8 @@ export function createRoom(THREE, opts) {
     const front = plane(ROOM.w, ROOM.h, wallM); front.position.set(0, ROOM.h / 2, ROOM.d / 2); front.rotation.y = Math.PI; shell.add(front);
     const left = plane(ROOM.d, ROOM.h, sideM); left.position.set(-ROOM.w / 2, ROOM.h / 2, 0); left.rotation.y = Math.PI / 2; shell.add(left);
     const right = plane(ROOM.d, ROOM.h, sideM); right.position.set(ROOM.w / 2, ROOM.h / 2, 0); right.rotation.y = -Math.PI / 2; shell.add(right);
+    back.userData.wall = "back"; front.userData.wall = "front"; left.userData.wall = "left"; right.userData.wall = "right";
+    wallMeshes.length = 0; wallMeshes.push(back, front, left, right);
     const floor = plane(ROOM.w, ROOM.d, floorM); floor.rotation.x = -Math.PI / 2; shell.add(floor);
     const ceil = plane(ROOM.w, ROOM.d, ceilM); ceil.position.y = ROOM.h; ceil.rotation.x = Math.PI / 2; shell.add(ceil);
     // skirting boards and a door behind you (the way you came in)
@@ -488,6 +490,51 @@ export function createRoom(THREE, opts) {
     setLight(lightMode);
   }
 
+  // ---------- things pinned straight onto the walls ----------
+  // each wall item is a flat picture (painted by index.html) on one of the four walls; u runs along the wall, v is the height
+  const wallMeshes = [], wallItems = new Map(), wallGroup = new THREE.Group(); scene.add(wallGroup);
+  const WALL_SPOT = {
+    back: (u, v) => [[u, v, -ROOM.d / 2 + 0.012], 0],
+    front: (u, v) => [[u, v, ROOM.d / 2 - 0.012], Math.PI],
+    left: (u, v) => [[-ROOM.w / 2 + 0.012, v, u], Math.PI / 2],
+    right: (u, v) => [[ROOM.w / 2 - 0.012, v, u], -Math.PI / 2],
+  };
+  function setWallItems(list) {
+    const seen = new Set();
+    list.forEach((it, i) => {
+      if (!WALL_SPOT[it.side]) return;
+      seen.add(it.id);
+      let w = wallItems.get(it.id);
+      if (w && (w.canvas !== it.canvas || Math.abs(w.w - it.w) > 1e-4 || Math.abs(w.h - it.h) > 1e-4)) { wallGroup.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.map.dispose(); w.mesh.material.dispose(); wallItems.delete(it.id); w = null; }
+      if (!w) {
+        const t = new THREE.CanvasTexture(it.canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(it.w, it.h), new THREE.MeshStandardMaterial({map: t, transparent: true, alphaTest: 0.05, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1}));
+        mesh.receiveShadow = !mobile; mesh.userData.wallItem = it.id; wallGroup.add(mesh);
+        w = {mesh, canvas: it.canvas, w: it.w, h: it.h}; wallItems.set(it.id, w);
+      } else w.mesh.material.map.needsUpdate = true;
+      const [pos, ry] = WALL_SPOT[it.side](it.u, it.v);
+      w.mesh.position.set(...pos); w.mesh.rotation.set(0, ry, 0);
+      // newer items sit a hair in front of older ones so overlaps don't flicker
+      const off = 0.0004 * (i + 1), nx = Math.sin(ry), nz = Math.cos(ry);
+      w.mesh.position.x += nx * off; w.mesh.position.z += nz * off;
+    });
+    for (const [id, w] of wallItems) if (!seen.has(id)) { wallGroup.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.map.dispose(); w.mesh.material.dispose(); wallItems.delete(id); }
+  }
+  // what's under the pointer: a wall item, or a bare spot on a wall (not hidden behind furniture)
+  function hitWall(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects([wallGroup, ...wallMeshes, furn], true);
+    const h = hits.find(x => x.object.visible);
+    if (!h) return null;
+    if (h.object.userData.wallItem) return {item: h.object.userData.wallItem};
+    const side = h.object.userData.wall; if (!side) return null;
+    const p = h.point, u = side === "left" || side === "right" ? p.z : p.x;
+    if (side === "back" && Math.abs(p.x - BOARD_POS.x) < 1.26 && Math.abs(p.y - BOARD_POS.y) < 0.8) return null; // that's the board
+    return {side, u: +THREE.MathUtils.clamp(u, -2.8, 2.8).toFixed(3), v: +THREE.MathUtils.clamp(p.y, 0.35, 2.7).toFixed(3)};
+  }
+
   // ---------- camera: pose, look, walk ----------
   const pose = {...ROOM_POSE};
   let fovBase = 60, anim = null, running = false;
@@ -543,12 +590,12 @@ export function createRoom(THREE, opts) {
       const k = (camera.fov / 60) * 0.0042;
       pose.yaw = drag.yaw + (look.invX ? dx : -dx) * k; pose.pitch = THREE.MathUtils.clamp(drag.pitch + (look.invY ? dy : -dy) * k, -1.2, 1.2); // each agent picks inverted or not
       applyPose();
-    } else if (e.pointerType === "mouse") canvas.style.cursor = hitBoard(e) || hitTray(e) ? "pointer" : "grab";
+    } else if (e.pointerType === "mouse") { const wi = hitWall(e); canvas.style.cursor = wi?.item || hitBoard(e) || hitTray(e) ? "pointer" : wi?.side ? "crosshair" : "grab"; }
   };
   const onUp = e => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch0 = null;
-    if (drag && !drag.moved && e.type === "pointerup") { if (hitBoard(e)) focusBoard(); else if (hitTray(e)) onTray?.(); }
+    if (drag && !drag.moved && e.type === "pointerup") { const wi = hitWall(e); if (wi?.item) onWallItem?.(wi.item); else if (hitBoard(e)) focusBoard(); else if (hitTray(e)) onTray?.(); else if (wi?.side) onWall?.(wi); }
     if (!pointers.size) drag = null;
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -686,6 +733,7 @@ export function createRoom(THREE, opts) {
     fromBoard() { resize(); Object.assign(pose, focusPose()); applyPose(); moveTo(ROOM_POSE, 1100); },
     focusBoard,
     setLookInvert(x, y) { look.invX = !!x; look.invY = !!y; },
+    setWallItems,
     setAvatars,
     rollDice,
     getPose() { return {mode: "room", x: +pose.x.toFixed(2), z: +pose.z.toFixed(2), yaw: +pose.yaw.toFixed(2)}; },
