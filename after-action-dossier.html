@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DELTA GREEN // OPERATIONAL TOLL DOSSIER</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Oswald & Space Grotesk (Brutalist Headers), Courier Prime & IBM Plex Mono (Typewriter Dossiers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-obsidian: #0A0C0E;
+      --card-front-bg: #111417;
+      --card-back-paper: #F5F2EB;
+      --ink-black: #0F172A;
+      --emerald-signal: #34D399;
+      --amber-signal: #FBBF24;
+      --crimson-stamp: #DC2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #F8FAFC;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-brutal {
+      font-family: 'Oswald', 'Space Grotesk', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    .font-typewriter {
+      font-family: 'Courier Prime', 'IBM Plex Mono', monospace;
+    }
+
+    /* Subtle CRT Scanline & Film Grain Overlay (Ultra-low opacity for razor-sharp WCAG AAA legibility) */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.16) 50%
+      );
+      background-size: 100% 4px;
+      opacity: 0.35;
+    }
+
+    .grain-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 49;
+      opacity: 0.035;
+      background-image: radial-gradient(#ffffff 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* 3D Flip Card Mechanics */
+    .perspective-container {
+      perspective: 1200px;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 4px;
+    }
+
+    .flip-card-front {
+      background-color: #111417;
+      border: 2px solid #334155;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .flip-card-wrapper:not(.is-locked):not(.is-flipped-wrapper):hover .flip-card-front {
+      border-color: #10B981;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.22), inset 0 0 18px rgba(16, 185, 129, 0.08);
+    }
+
+    .flip-card-back {
+      background-color: #F5F2EB;
+      color: #0F172A;
+      border: 2px solid #1E293B;
+      transform: rotateY(180deg);
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Locked / Unchosen Card Styling */
+    .is-locked {
+      opacity: 0.36;
+      filter: grayscale(85%);
+      pointer-events: none;
+    }
+
+    /* Rubber Stamp Styling */
+    .rubber-stamp {
+      border: 2.5px solid currentColor;
+      padding: 2px 8px;
+      font-family: 'Oswald', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      transform: rotate(-3deg);
+      display: inline-block;
+      user-select: none;
+    }
+
+    /* Brutalist FBC Inverted Pyramid Emblem */
+    .fbc-triangle {
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 16px solid #34D399;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0C0E;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 2px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #34D399;
+    }
+
+    /* Subtle Pulse for Active Signal */
+    @keyframes signalPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-signal {
+      animation: signalPulse 2.4s infinite ease-in-out;
+    }
+
+    /* Print / Thermal Paper Header Line */
+    .thermal-rule {
+      background-image: repeating-linear-gradient(
+        to right,
+        #0F172A 0,
+        #0F172A 6px,
+        transparent 6px,
+        transparent 10px
+      );
+      height: 2px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-400 selection:text-slate-950">
+  <!-- Subtle Noir CRT & Film Grain Layers -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Non-blocking Toast Notification Box (Replaces alert()) -->
+  <div id="toast-banner" role="status" aria-live="polite"
+       class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-zinc-950 border-2 border-emerald-400 text-slate-50 px-4 py-3 rounded shadow-2xl transition-all">
+    <div class="flex items-center gap-3">
+      <span class="inline-block w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping"></span>
+      <p id="toast-message" class="text-xs font-bold tracking-wider uppercase"></p>
+    </div>
+  </div>
+
+  <!-- TOP BRUTALIST HEADER BAR -->
+  <header class="sticky top-0 z-40 bg-[#0D1014]/95 backdrop-blur-md border-b-2 border-slate-700 px-4 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Program & FBC Brutalist Crest -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-slate-900 border-2 border-emerald-400 flex items-center justify-center rounded-sm shrink-0">
+          <div class="fbc-triangle" aria-hidden="true"></div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold tracking-[0.22em] text-emerald-400 uppercase">DELTA GREEN // NIGHT AT THE OPERA</span>
+            <span class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 bg-amber-400/15 border border-amber-400 text-amber-300 font-bold rounded-sm">ORCON // NOFORN</span>
+          </div>
+          <h1 class="font-brutal text-lg sm:text-2xl font-bold text-slate-50 tracking-wider uppercase leading-tight">
+            OPERATIONAL TOLL &amp; EXPOSURE DOSSIER
+          </h1>
+        </div>
+      </div>
+
+      <!-- Right: Act Stepper & Audio / Reset Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Audio Toggle Button -->
+        <button id="audio-toggle-btn" type="button"
+                class="px-3 py-2 text-xs font-bold tracking-wider uppercase bg-slate-900 hover:bg-slate-800 text-emerald-400 border-2 border-slate-600 hover:border-emerald-400 rounded-sm transition cursor-pointer flex items-center gap-2">
+          <span id="audio-indicator" class="w-2 h-2 rounded-full bg-emerald-400 animate-signal"></span>
+          <span id="audio-label">[AUDIO: ON]</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button id="header-reset-btn" type="button"
+                class="px-3 py-2 text-xs font-bold tracking-wider uppercase bg-slate-900 hover:bg-red-950 text-slate-100 hover:text-red-200 border-2 border-slate-600 hover:border-red-500 rounded-sm transition cursor-pointer">
+          NEW OP
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8">
+    <!-- PROGRESS STEPPER BAR -->
+    <nav aria-label="Operation Phases" class="mb-6 bg-[#111417] border-2 border-slate-700 p-3 rounded-sm">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold uppercase tracking-wider">
+        <div id="step-1" class="px-3 py-2 border-2 border-emerald-400 bg-emerald-950/40 text-emerald-300 rounded-sm flex items-center justify-between">
+          <span>ACT I: THE ASSIGNMENT</span>
+          <span id="step-1-badge">ACTIVE</span>
+        </div>
+        <div id="step-2" class="px-3 py-2 border-2 border-slate-700 bg-slate-900/60 text-slate-300 rounded-sm flex items-center justify-between">
+          <span>ACT II: FRICTION</span>
+          <span id="step-2-badge">LOCKED</span>
+        </div>
+        <div id="step-3" class="px-3 py-2 border-2 border-slate-700 bg-slate-900/60 text-slate-300 rounded-sm flex items-center justify-between">
+          <span>ACT III: FINAL TOLL</span>
+          <span id="step-3-badge">LOCKED</span>
+        </div>
+        <div id="step-4" class="px-3 py-2 border-2 border-slate-700 bg-slate-900/60 text-slate-300 rounded-sm flex items-center justify-between">
+          <span>AFTER-ACTION</span>
+          <span id="step-4-badge">SEALED</span>
+        </div>
+      </div>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- LEFT / MAIN STAGE: INTERACTIVE FLIP CARDS OR FINAL REPORT (8 Cols on Desktop) -->
+      <section class="lg:col-span-8 space-y-6" aria-live="polite">
+        <!-- STAGE HEADER BRIEFING -->
+        <div id="stage-banner" class="bg-[#111417] border-2 border-slate-700 p-4 sm:p-5 rounded-sm relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span id="stage-kicker" class="text-xs font-bold tracking-[0.2em] text-amber-400 uppercase">
+              PHASE 01 // SELECT DEPLOYMENT VECTOR
+            </span>
+            <span class="text-xs font-bold text-slate-300 bg-slate-800 px-2 py-0.5 border border-slate-600 rounded-sm">
+              EYES ONLY // CELL BRIEF
+            </span>
+          </div>
+          <h2 id="stage-title" class="font-brutal text-2xl sm:text-3xl font-bold text-slate-50 uppercase tracking-wide">
+            ACT I: THE MYSTERY, THE GOAL &amp; THE THIRD
+          </h2>
+          <p id="stage-subtitle" class="mt-1.5 text-sm text-slate-200 leading-relaxed">
+            Four unredacted regional incidents sit on the table. Select <strong class="text-emerald-400">one</strong> dossier to flip and commit your Cell—and your third operative—to the operation.
+          </p>
+        </div>
+
+        <!-- CARD GRID CONTAINER (Acts 1, 2, 3) -->
+        <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Populated dynamically by JavaScript -->
+        </div>
+
+        <!-- NEXT ACT PROCEED BAR -->
+        <div id="proceed-container" class="hidden pt-2">
+          <button id="proceed-btn" type="button"
+                  class="w-full py-4 px-6 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-brutal text-xl font-bold uppercase tracking-wider border-2 border-emerald-200 rounded-sm shadow-lg transition transform active:scale-[0.99] cursor-pointer flex items-center justify-center gap-3">
+            <span id="proceed-btn-text">PROCEED TO ACT II: BETRAYAL &amp; FRICTION -&gt;</span>
+          </button>
+        </div>
+
+        <!-- FINAL RESOLUTION: CLASSIFIED AFTER-ACTION DOSSIER -->
+        <div id="final-dossier-container" class="hidden space-y-6">
+          <!-- Rendered dynamically upon completing Act 3 -->
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: PERSISTENT AGENT DOSSIER & CUMULATIVE TOLL TRACKER (4 Cols on Desktop) -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24 bg-[#111417] border-2 border-slate-700 rounded-sm overflow-hidden shadow-2xl">
+        <!-- Sidebar Top Header -->
+        <div class="bg-slate-900 border-b-2 border-slate-700 px-4 py-3 flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-[0.2em] text-emerald-400 uppercase">LIVE TELEMETRY</p>
+            <h3 class="font-brutal text-lg font-bold text-slate-50 tracking-wider uppercase">
+              AGENT DOSSIER &amp; TOLL LEDGER
+            </h3>
+          </div>
+          <button id="mobile-dossier-toggle" type="button"
+                  class="lg:hidden px-2.5 py-1 text-xs font-bold bg-slate-800 text-amber-300 border border-slate-600 rounded-sm">
+            TOGGLE
+          </button>
+        </div>
+
+        <div id="dossier-body" class="p-4 space-y-4">
+          <!-- Case Metadata Summary -->
+          <div class="bg-slate-950 border border-slate-700 p-3 rounded-sm space-y-2 text-xs">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
+              <span class="text-slate-300 uppercase">SECTOR / ANOMALY:</span>
+              <span id="ledger-location" class="font-bold text-amber-300 text-right">UNASSIGNED</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
+              <span class="text-slate-300 uppercase">ASSIGNED 3RD:</span>
+              <span id="ledger-teammate" class="font-bold text-emerald-400 text-right">PENDING</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300 uppercase">OPERATIVE STATUS:</span>
+              <span id="ledger-status" class="font-bold text-slate-100 bg-slate-800 px-2 py-0.5 rounded-sm">ACTIVE // IN-FIELD</span>
+            </div>
+          </div>
+
+          <!-- Cumulative Penalties List -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold tracking-wider uppercase text-amber-400">ACCUMULATED SHEET PENALTIES</span>
+              <span id="penalty-count-badge" class="text-[11px] font-bold px-2 py-0.5 bg-zinc-900 border border-amber-400/50 text-amber-300 rounded-sm">
+                0 RECORDED
+              </span>
+            </div>
+
+            <div id="ledger-penalties-list" class="space-y-2.5">
+              <div class="bg-zinc-950 border border-dashed border-slate-700 p-3 rounded-sm text-xs text-slate-300">
+                No penalties logged yet. Select and flip an Act I location dossier to begin field deployment.
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Copy Ledger Button -->
+          <div class="pt-2 border-t border-slate-800">
+            <button id="copy-ledger-btn" type="button"
+                    class="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-100 hover:text-emerald-300 border-2 border-slate-600 hover:border-emerald-400 text-xs font-bold uppercase tracking-wider rounded-sm transition cursor-pointer">
+              COPY CURRENT PENALTY LEDGER
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * WEB AUDIO API TACTILE SOUND SYNTHESIZER (Zero external audio dependencies)
+     * Generates crisp paper flip snap, typewriter key clack, and low radio static
+     * ============================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!ctx && (window.AudioContext || window.webkitAudioContext)) {
+          ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      // Tactile card-stock snap & paper rustle
+      function playCardFlip() {
+        if (!enabled) return;
+        try {
+          ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Filtered white noise burst for crisp manila cardstock snap
+          const bufferSize = ctx.sampleRate * 0.14;
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.035));
+          }
+
+          const whiteNoise = ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1100, now);
+          filter.frequency.exponentialRampToValueAtTime(420, now + 0.13);
+          filter.Q.value = 1.4;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          whiteNoise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          whiteNoise.start(now);
+        } catch (e) {
+          // Fail silently if browser blocks audio
+        }
+      }
+
+      // Mechanical typewriter clack for pill selections & stage transitions
+      function playTypewriterClack() {
+        if (!enabled) return;
+        try {
+          ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.045);
+
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } catch (e) {}
+      }
+
+      // Low encrypted radio burst when resolving After-Action Report
+      function playRadioConfirm() {
+        if (!enabled) return;
+        try {
+          ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(780, now + 0.07);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } catch (e) {}
+      }
+
+      return {
+        playCardFlip,
+        playTypewriterClack,
+        playRadioConfirm,
+        toggle() {
+          enabled = !enabled;
+          if (enabled) playTypewriterClack();
+          return enabled;
+        },
+        isEnabled: () => enabled
+      };
+    })();
+
+    /**
+     * ============================================================================
+     * COMPLETE NARRATIVE & PENALTY DATABASE (Acts 1, 2, 3 & Teammate Echoes)
+     * ============================================================================
+     */
+    const ACT1_CARDS = [
+      {
+        id: 'virginia',
+        frontLabel: 'VIRGINIA',
+        fileCode: 'CASE-VA-094',
+        backTitle: 'The Weeping Payphone (Virginia)',
+        teammateName: 'Agent Mercer',
+        teammateRole: 'Overeager signals analyst on his first field op',
+        anomalyShort: 'roadside payphone weeping voices of missing federal employees',
+        narrative:
+          'A roadside payphone began ringing at 3:00 A.M. with the voices of missing federal employees. Your goal: trace the line, sever the junction, and bag the handset. Your 3rd was Agent Mercer, an overeager signals analyst on his first field op.',
+        penaltyBase: '-5% to one Communication/Social skill (Persuade, HUMINT, or Bureaucracy).',
+        options: ['Persuade', 'HUMINT', 'Bureaucracy'],
+        formatPenalty: (choice) => `-5% ${choice} (Communication/Social bleed)`
+      },
+      {
+        id: 'pennsylvania',
+        frontLabel: 'PENNSYLVANIA',
+        fileCode: 'CASE-PA-118',
+        backTitle: 'The Shifting Corridor (Pennsylvania)',
+        teammateName: '"Doc" Reyes',
+        teammateRole: 'Calm, chain-smoking containment medic',
+        anomalyShort: 'abandoned state hospital wing spawning unmarked doors',
+        narrative:
+          'An abandoned state hospital wing began adding unmarked doors whenever no one was looking. Your goal: extract a missing survey team and weld the stairwell shut. Your 3rd was "Doc" Reyes, a calm, chain-smoking containment medic.',
+        penaltyBase: '-5% Navigate and -5% Search.',
+        options: null,
+        formatPenalty: () => '-5% Navigate and -5% Search.'
+      },
+      {
+        id: 'ohio',
+        frontLabel: 'OHIO',
+        fileCode: 'CASE-OH-042',
+        backTitle: 'The Brass Metronome (Ohio)',
+        teammateName: 'Deputy Marshal Cole',
+        teammateRole: 'By-the-book tactical escort who hated secrets',
+        anomalyShort: 'stolen Altered Object forcing rigid lockstep before a county fair',
+        narrative:
+          'A stolen Altered Object from a federal lockbox forced anyone within earshot to move in rigid lockstep. Your goal: silent recovery before a county fair opened. Your 3rd was Deputy Marshal Cole, a by-the-book tactical escort who hated secrets.',
+        penaltyBase: '-1 DEX and -5% Dodge.',
+        options: null,
+        formatPenalty: () => '-1 DEX and -5% Dodge.'
+      },
+      {
+        id: 'maryland',
+        frontLabel: 'MARYLAND',
+        fileCode: 'CASE-MD-207',
+        backTitle: 'The Self-Writing Archive (Maryland)',
+        teammateName: 'Analyst Park',
+        teammateRole: 'Quiet archivist who memorized every page she touched',
+        anomalyShort: 'flooded IRS sub-basement holding self-writing death ledgers',
+        narrative:
+          'A flooded IRS sub-basement held tax ledgers rewriting themselves with the dates of future deaths. Your goal: total incineration before dawn. Your 3rd was Analyst Park, a quiet archivist who memorized every page she touched.',
+        penaltyBase: '-1 INT (or -5% Forensics / Criminology).',
+        options: ['-1 INT', '-5% Forensics', '-5% Criminology'],
+        formatPenalty: (choice) => `${choice} (Archive cognitive strain)`
+      }
+    ];
+
+    /**
+     * ACT 2: BETRAYAL & FRICTION
+     * 4 Cards x 4 Act 1 Permutations = 16 Bespoke Narrative Passages
+     */
+    const ACT2_CARDS = [
+      {
+        id: 'fixer',
+        frontLabel: 'THE COUNTY FIXER',
+        fileCode: 'FRICTION-01',
+        backTitle: "The Local Asset's Price",
+        shortSummary: 'compromised county fixer selling your movement schedule',
+        narrativesByAct1: {
+          virginia:
+            'To keep state troopers away from the weeping roadside payphone without triggering a federal wiretap audit, you cut a quiet cash deal with a local county fixer. Overeager to impress on his first field op, Agent Mercer patched his frequency scanner straight into the fixer’s dispatch repeater—only to catch the asset transmitting your exact trunk-line sweep schedule to an unknown buyer who wanted the voices on the line kept alive.',
+          pennsylvania:
+            'To bypass county sheriff patrols around the shifting state hospital wing without filing a federal warrant, you struck an off-the-books arrangement with a local political fixer. Through a haze of cigarette smoke, "Doc" Reyes immediately clocked the fixer’s dilated pupils and rehearsed alibi—realizing too late that the asset had already sold your stairwell breach timetable to a private syndicate hunting the extra doors.',
+          ohio:
+            'With the county fair opening at dawn, you reluctantly bought off a county fixer to clear local deputies away from the warehouse hiding the stolen Brass Metronome. Deputy Marshal Cole, by-the-book and hating every clandestine shortcut, refused to hand over unmarked bills until the delay forced your hand—giving the compromised fixer time to tip off a rival collector tracking the metronome’s acoustic pulse.',
+          maryland:
+            'To keep municipal inspectors out of the flooded IRS sub-basement while you prepped thermite for the self-writing ledgers, you paid a local county fixer to bury the utility outage reports. Quietly cross-checking the fixer’s receipts against tax routing tables she had memorized hours earlier, Analyst Park realized the asset was on someone else’s payroll—and had just leaked your incineration window.'
+        },
+        penaltyBase: '-1 to one non-Delta Green Bond and -2 SAN (Helplessness).',
+        options: null,
+        formatPenalty: () => '-1 to one non-Delta Green Bond and -2 SAN (Helplessness).'
+      },
+      {
+        id: 'witness',
+        frontLabel: 'THE BURNED WITNESS',
+        fileCode: 'FRICTION-02',
+        backTitle: 'The Burned Witness',
+        shortSummary: 'panicked civilian witness leaking the perimeter breach',
+        narrativesByAct1: {
+          virginia:
+            'A night-shift lineman wandered past your cones just as the roadside payphone shrieked with his missing brother’s voice. Agent Mercer tried to run a hard-boiled federal bluff he had only read about in training manuals, rattling the civilian instead of calming him—sending the man sprinting straight to a local radio stringer while the junction box fed on the surge of panic.',
+          pennsylvania:
+            'An urban explorer slipped inside the abandoned hospital wing moments before the corridor rearranged its doors behind him. "Doc" Reyes stayed ice-calm, dressing the kid’s bleeding hands and keeping his pulse steady through the cigarette smoke, but our clumsy attempt to buy his silence backfired—the terrified witness bolted straight to a local reporter as the stairwell began multiplying.',
+          ohio:
+            'A fairground ride operator stumbled past your perimeter while the stolen Brass Metronome was ticking in the dark, locking his knees into an involuntary march. Deputy Marshal Cole tried to detain him using rigid federal marshal procedure without a badge he could legally show, escalating the confrontation until the operator broke free and alerted rival listeners drawn to the rhythmic clicking.',
+          maryland:
+            'A night janitor waded into the flooded IRS sub-basement just as a ledger inked his own name onto tomorrow’s column. Analyst Park gently recited the exact statutory cover story from memory, nearly talking him down, before our heavy-handed threat to his family drove him straight to a local tip line—turning the sub-basement into a frantic race before dawn.'
+        },
+        penaltyBase: '-5% Persuade (or HUMINT) and -2 starting WP.',
+        options: ['Persuade', 'HUMINT'],
+        formatPenalty: (choice) => `-5% ${choice} and -2 starting WP.`
+      },
+      {
+        id: 'orders',
+        frontLabel: 'ALTERED ORDERS',
+        fileCode: 'FRICTION-03',
+        backTitle: 'The Quietly Altered Orders',
+        shortSummary: 'spoofed Program fax routing the cell into a kill-zone',
+        narrativesByAct1: {
+          virginia:
+            'Halfway through isolating the payphone’s underground trunk line, a thermal fax spat out of your trunk unit bearing valid Program encryption headers ordering an immediate live-line tap instead of severing the cable. Eager to prove his signals instincts on his first op, Agent Mercer executed the spoofed routing before you could verify it—walking the cell straight into an unbriefed ambush.',
+          pennsylvania:
+            'Deep inside the shifting hospital wing, an encrypted burst message arrived over the field relay ordering you to breach an unmapped ward rather than weld the stairwell shut. One of you followed the contradictory directive, fracturing the cell’s trust; only "Doc" Reyes’s steady hand with a tourniquet and calm triage kept the team breathing when the false room snapped shut like a kill-box.',
+          ohio:
+            'Minutes before securing the Brass Metronome ahead of the county fair, a high-priority encrypted dispatch ordered a detour through an abandoned grain depot. Deputy Marshal Cole loudly objected to obeying unsigned black-channel orders that violated standard protocol, but the split-second hesitation left the cell boxed into a pre-sighted crossfire while the metronome’s tempo accelerated.',
+          maryland:
+            'With the kerosene cans uncapped in the flooded IRS sub-basement, an encrypted fax arrived instructing you to extract three specific bound ledgers before burning the rest. Too late, Analyst Park noticed a two-digit discrepancy in the routing cipher she had memorized at briefing—realizing the orders were forged to lure your cell into an ambush in the dark.'
+        },
+        penaltyBase: '-5% Firearms (or Alertness) and -2 SAN (Violence).',
+        options: ['Firearms', 'Alertness'],
+        formatPenalty: (choice) => `-5% ${choice} and -2 SAN (Violence).`
+      },
+      {
+        id: 'leverage',
+        frontLabel: 'STOLEN LEVERAGE',
+        fileCode: 'FRICTION-04',
+        backTitle: 'The Stolen Leverage',
+        shortSummary: 'blackmailing local official rupturing the containment seal',
+        narrativesByAct1: {
+          virginia:
+            'A sharp-eyed county telecom inspector spotted the expired watermark on your forged FCC credentials and tried to extort the cell for the bagged payphone handset. Agent Mercer fumbled his cover story under direct questioning, triggering a desperate struggle in the rain-slicked ditch that cracked the Faraday housing and exposed you to raw acoustic bleed.',
+          pennsylvania:
+            'A corrupt state building inspector caught you hauling the containment crate out of the hospital’s shifting corridor, spotted the flaws in your bogus EPA paperwork, and demanded a cut of whatever was inside. In the dark stairwell scuffle that ruptured the crate’s seal, "Doc" Reyes immediately slapped field dressings over your lacerations while keeping you breathing through the toxic dust.',
+          ohio:
+            'A county sheriff’s lieutenant noticed the serial mismatch on your forged federal marshal credentials and tried to leverage the Brass Metronome crate for his own pockets. Deputy Marshal Cole’s rigid, by-the-book temper snapped at having his badge counterfeited and insulted—sparking a brutal grapple in the dark that split the lead-lined box open at full resonance.',
+          maryland:
+            'A sharp-eyed Treasury auditor inspecting the flooded IRS sub-basement spotted the exact typographical flaw on your forged clearance—the same flaw Analyst Park silently realized she had missed on page four—and tried to blackmail you for the self-writing ledgers. The ensuing struggle in the black water ruptured your sealed containment drum and left you battered.'
+        },
+        penaltyBase: '-1 CON (lingering injury from the breach) and -1 starting HP.',
+        options: null,
+        formatPenalty: () => '-1 CON (lingering injury from the breach) and -1 starting HP.'
+      }
+    ];
+
+    /**
+     * ACT 3: THE FINAL TOLL
+     * Dynamically synthesizes Act 1 (location, anomaly, 3rd teammate) + Act 2 (betrayal/friction)
+     */
+    const ACT3_CARDS = [
+      {
+        id: 'cleanup',
+        frontLabel: 'CLEAN-UP MANDATE',
+        fileCode: 'TERMINUS-01',
+        backTitle: "The Clean-Up Cell's Mandate",
+        buildNarrative: (a1, a2) =>
+          `Compounded by the fallout of ${a2.shortSummary}, an unbriefed Pentagon/contractor clean-up team descends on ${a1.frontLabel} mid-containment with standing orders to incinerate the site and eliminate all witnesses—including your cell. Pinned between suppressed rifles and the emerging paranatural threat of the ${a1.anomalyShort}, ${a1.teammateName} (${a1.teammateRole.toLowerCase()}) makes a deliberate, terminal choice: they intentionally trigger the anomaly's lethal radius to wipe out the incoming hit squad so you can escape with the containment box. You return to the smoking ash at dawn to pull their dog tags and bury the remains as an industrial fire.`,
+        penaltyBase: '-1 CHA and -1 to one non-Delta Green Bond (you cannot look normal people in the eye without seeing the ash).',
+        options: null,
+        formatPenalty: () => '-1 CHA and -1 to one non-Delta Green Bond (you cannot look normal people in the eye without seeing the ash).'
+      },
+      {
+        id: 'freeze',
+        frontLabel: 'FEDERAL FREEZE',
+        fileCode: 'TERMINUS-02',
+        backTitle: 'The Jurisdictional Freeze',
+        buildNarrative: (a1, a2) =>
+          `Triggered directly by ${a2.shortSummary}, an unbriefed federal task force locks down the highway out of ${a1.frontLabel} on a parallel warrant, refusing to honor your forged credentials while the Altered Object from the ${a1.anomalyShort} begins resonating violently inside their mobile command post. Knowing it will hijack an entire convoy of federal officers and blow the Program wide open, ${a1.teammateName} hotwires the transport van and drives it straight into a flooded quarry with the entity still active—taking the full paranatural brunt as the chassis sinks while you spend twelve hours stonewalling federal investigators and burying their file as a classified training loss.`,
+        penaltyBase: '-1 POW (adjust WP and BP accordingly; watching them sink to protect strangers\' ignorance hollowed something out).',
+        options: null,
+        formatPenalty: () => "-1 POW (adjust WP and BP accordingly; watching them sink to protect strangers' ignorance hollowed something out)."
+      },
+      {
+        id: 'telemetry',
+        frontLabel: 'TELEMETRY CORDON',
+        fileCode: 'TERMINUS-03',
+        backTitle: 'The Telemetry Cordon',
+        buildNarrative: (a1, a2) =>
+          `Following the exposure caused by ${a2.shortSummary}, an unbriefed CDC/EPA hazmat response team cordons off the ${a1.frontLabel} site under an emergency federal court order, erecting floodlights and live telemetry arrays that will broadcast the signature of the ${a1.anomalyShort} straight to Washington. Knowing a public federal quarantine will trigger mass panic and expose the Program's regional network, ${a1.teammateName} strips off their protective gear to haul the leaking core down into an isolated drainage culvert before the sensors lock on. You listen over the open radio as their vitals tear apart in the dark, then spend ten hours forging CDC chain-of-custody forms and logging their death as an acute industrial inhalation fatality.`,
+        penaltyBase: '-10% First Aid (or -10% Alertness—listening to them die over the radio leaves your hands shaking whenever a teammate is hurt or a radio crackles).',
+        options: ['First Aid', 'Alertness'],
+        formatPenalty: (choice) =>
+          `-10% ${choice} (listening to them die over the radio leaves your hands shaking whenever a teammate is hurt or a radio crackles).`
+      },
+      {
+        id: 'redacted',
+        frontLabel: 'REDACTED JURISDICTION',
+        fileCode: 'TERMINUS-04',
+        backTitle: 'The Redacted Jurisdiction',
+        buildNarrative: (a1, a2) =>
+          `Drawn straight to your position by ${a2.shortSummary}, state police cruisers converge on ${a1.frontLabel} at the worst possible moment, threatening to impound the active paranatural core of the ${a1.anomalyShort} straight into a crowded downtown evidence locker. Knowing what that will unleash on hundreds of civilians before sunrise, ${a1.teammateName} intentionally breaks cover and draws both the entity's wrath and the troopers' gunfire away from the cruisers—buying you the seconds needed to slip the sealed container out the back and file the slaughter as a routine gang shooting.`,
+        penaltyBase: '-5% Drive and -5% Bureaucracy (every badge and siren makes your stomach drop).',
+        options: null,
+        formatPenalty: () => '-5% Drive and -5% Bureaucracy (every badge and siren makes your stomach drop).'
+      }
+    ];
+
+    /**
+     * TEAMMATE'S ECHO: SHARED PENALTY MATCHED TO ACT 1 OPERATIVE
+     */
+    const TEAMMATE_ECHOES = {
+      virginia: {
+        title: "(Mercer's Echo)",
+        penaltyText:
+          "-3 SAN and Auditory Vigilance (-10% to Alertness or HUMINT checks in noisy or electronic environments; you cannot stop listening for his voice in the static)."
+      },
+      pennsylvania: {
+        title: "(Reyes's Echo)",
+        penaltyText:
+          "-3 SAN and Sleep Disorder (must pass a SAN test to sleep, or regain no WP for 24 hours; the phantom smell of his cigarettes wakes you before the alarm does)."
+      },
+      ohio: {
+        title: "(Cole's Echo)",
+        penaltyText:
+          "-3 SAN and Badge Guilt (-10% on Persuade or Bureaucracy when lying to law enforcement or civilians; Cole's unreturned badge still sits heavy in your pocket)."
+      },
+      maryland: {
+        title: "(Park's Echo)",
+        penaltyText:
+          "-3 SAN and Totemic Compulsion (obsessively verify every paper trail; suffer -10% to all skills if separated from your personal field notes or forced to destroy evidence unread)."
+      }
+    };
+
+    /**
+     * ============================================================================
+     * APPLICATION STATE
+     * ============================================================================
+     */
+    const state = {
+      act: 1, // 1, 2, 3, or 4 (After-Action Dossier)
+      act1Choice: null,
+      act1SubOption: null,
+      act2Choice: null,
+      act2SubOption: null,
+      act3Choice: null,
+      act3SubOption: null
+    };
+
+    /**
+     * ============================================================================
+     * UI HELPERS & CLIPBOARD / TOAST
+     * ============================================================================
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        SoundFX.playTypewriterClack();
+        showToast(successMsg || 'COPIED TO CLIPBOARD');
+      } catch (err) {
+        showToast('COPY FAILED // MANUAL SELECTION REQUIRED');
+      }
+    }
+
+    function getAccumulatedPenalties() {
+      const items = [];
+      if (state.act1Choice) {
+        const chosenOpt = state.act1SubOption || (state.act1Choice.options ? state.act1Choice.options[0] : null);
+        items.push({
+          phase: 'ACT I // DEPLOYMENT',
+          source: state.act1Choice.backTitle,
+          text: state.act1Choice.formatPenalty(chosenOpt)
+        });
+      }
+      if (state.act2Choice) {
+        const chosenOpt = state.act2SubOption || (state.act2Choice.options ? state.act2Choice.options[0] : null);
+        items.push({
+          phase: 'ACT II // FRICTION',
+          source: state.act2Choice.backTitle,
+          text: state.act2Choice.formatPenalty(chosenOpt)
+        });
+      }
+      if (state.act3Choice) {
+        const chosenOpt = state.act3SubOption || (state.act3Choice.options ? state.act3Choice.options[0] : null);
+        items.push({
+          phase: 'ACT III // FINAL TOLL',
+          source: state.act3Choice.backTitle,
+          text: state.act3Choice.formatPenalty(chosenOpt)
+        });
+      }
+      if (state.act === 4 && state.act1Choice) {
+        const echo = TEAMMATE_ECHOES[state.act1Choice.id];
+        items.push({
+          phase: 'SHARED PENALTY // ECHO',
+          source: `${state.act1Choice.teammateName} ${echo.title}`,
+          text: `${echo.title}: ${echo.penaltyText}`
+        });
+      }
+      return items;
+    }
+
+    /**
+     * ============================================================================
+     * RENDER SIDEBAR LEDGER & TOP STEPPER
+     * ============================================================================
+     */
+    function updateStepper() {
+      const steps = [
+        { el: document.getElementById('step-1'), badge: document.getElementById('step-1-badge'), idx: 1 },
+        { el: document.getElementById('step-2'), badge: document.getElementById('step-2-badge'), idx: 2 },
+        { el: document.getElementById('step-3'), badge: document.getElementById('step-3-badge'), idx: 3 },
+        { el: document.getElementById('step-4'), badge: document.getElementById('step-4-badge'), idx: 4 }
+      ];
+
+      steps.forEach(({ el, badge, idx }) => {
+        el.className = 'px-3 py-2 border-2 rounded-sm flex items-center justify-between transition';
+        if (idx < state.act) {
+          el.classList.add('border-emerald-500/60', 'bg-emerald-950/25', 'text-emerald-300');
+          badge.textContent = 'LOGGED';
+        } else if (idx === state.act) {
+          el.classList.add('border-amber-400', 'bg-amber-400/15', 'text-amber-300');
+          badge.textContent = idx === 4 ? 'UNSEALED' : 'ACTIVE';
+        } else {
+          el.classList.add('border-slate-700', 'bg-slate-900/60', 'text-slate-300');
+          badge.textContent = idx === 4 ? 'SEALED' : 'LOCKED';
+        }
+      });
+    }
+
+    function updateSidebarLedger() {
+      const locEl = document.getElementById('ledger-location');
+      const teamEl = document.getElementById('ledger-teammate');
+      const statusEl = document.getElementById('ledger-status');
+      const countBadge = document.getElementById('penalty-count-badge');
+      const listEl = document.getElementById('ledger-penalties-list');
+
+      if (state.act1Choice) {
+        locEl.textContent = state.act1Choice.backTitle;
+        if (state.act === 4) {
+          teamEl.innerHTML = `<span class="line-through text-red-400">${state.act1Choice.teammateName}</span> <span class="text-red-300">[KIA]</span>`;
+          statusEl.textContent = 'EXPUNGED // KIA';
+          statusEl.className = 'font-bold text-red-200 bg-red-950 border border-red-500 px-2 py-0.5 rounded-sm';
+        } else {
+          teamEl.textContent = state.act1Choice.teammateName;
+          statusEl.textContent = 'ACTIVE // IN-FIELD';
+          statusEl.className = 'font-bold text-emerald-200 bg-emerald-950 border border-emerald-500 px-2 py-0.5 rounded-sm';
+        }
+      } else {
+        locEl.textContent = 'UNASSIGNED';
+        teamEl.textContent = 'PENDING';
+        statusEl.textContent = 'STANDBY';
+        statusEl.className = 'font-bold text-slate-100 bg-slate-800 px-2 py-0.5 rounded-sm';
+      }
+
+      const penalties = getAccumulatedPenalties();
+      countBadge.textContent = `${penalties.length} RECORDED`;
+
+      if (penalties.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-zinc-950 border border-dashed border-slate-700 p-3 rounded-sm text-xs text-slate-300">
+            No penalties logged yet. Select and flip an Act I location dossier to begin field deployment.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = penalties
+        .map(
+          (p) => `
+          <div class="bg-zinc-950 border-l-4 border-amber-400 border-y border-r border-slate-800 p-3 rounded-sm">
+            <div class="text-[10px] font-bold tracking-wider uppercase text-emerald-400 mb-0.5">${p.phase}</div>
+            <div class="text-xs font-bold text-slate-100 mb-1">${p.source}</div>
+            <div class="text-xs font-semibold text-amber-200 leading-snug">${p.text}</div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /**
+     * ============================================================================
+     * RENDER CARDS FOR ACTS 1, 2, AND 3
+     * ============================================================================
+     */
+    function renderCurrentAct() {
+      updateStepper();
+      updateSidebarLedger();
+
+      const stageKicker = document.getElementById('stage-kicker');
+      const stageTitle = document.getElementById('stage-title');
+      const stageSubtitle = document.getElementById('stage-subtitle');
+      const cardsGrid = document.getElementById('cards-grid');
+      const proceedContainer = document.getElementById('proceed-container');
+      const proceedBtnText = document.getElementById('proceed-btn-text');
+      const finalContainer = document.getElementById('final-dossier-container');
+
+      if (state.act === 4) {
+        cardsGrid.classList.add('hidden');
+        proceedContainer.classList.add('hidden');
+        finalContainer.classList.remove('hidden');
+
+        stageKicker.textContent = 'PHASE 04 // TERMINAL DEBRIEFING';
+        stageTitle.textContent = 'CLASSIFIED AFTER-ACTION DOSSIER';
+        stageSubtitle.innerHTML =
+          'Operation concluded. Review the complete operational record, the sacrifice of <strong class="text-red-400">' +
+          state.act1Choice.teammateName +
+          '</strong>, and transfer all cumulative penalties to your Agent sheet.';
+
+        renderFinalDossier();
+        return;
+      }
+
+      cardsGrid.classList.remove('hidden');
+      finalContainer.classList.add('hidden');
+
+      let cardsData = [];
+      let selectedCard = null;
+      let selectedSubOption = null;
+
+      if (state.act === 1) {
+        stageKicker.textContent = 'PHASE 01 // SELECT DEPLOYMENT VECTOR';
+        stageTitle.textContent = 'ACT I: THE MYSTERY, THE GOAL & THE THIRD';
+        stageSubtitle.innerHTML =
+          'Four unredacted regional incidents sit on the table. Select <strong class="text-emerald-400">one</strong> dossier to flip and commit your Cell—and your third operative—to the operation.';
+        cardsData = ACT1_CARDS;
+        selectedCard = state.act1Choice;
+        selectedSubOption = state.act1SubOption;
+        proceedBtnText.textContent = 'PROCEED TO ACT II: BETRAYAL & FRICTION ->';
+      } else if (state.act === 2) {
+        stageKicker.textContent = `PHASE 02 // ${state.act1Choice.frontLabel} OPERATION IN PROGRESS`;
+        stageTitle.textContent = 'ACT II: BETRAYAL & FRICTION';
+        stageSubtitle.innerHTML = `Your cell and <strong class="text-emerald-400">${state.act1Choice.teammateName}</strong> are on the ground in ${state.act1Choice.frontLabel}. Flip <strong class="text-amber-400">one</strong> friction lead to reveal how the operation fractures.`;
+        cardsData = ACT2_CARDS;
+        selectedCard = state.act2Choice;
+        selectedSubOption = state.act2SubOption;
+        proceedBtnText.textContent = 'PROCEED TO ACT III: THE FINAL TOLL ->';
+      } else if (state.act === 3) {
+        stageKicker.textContent = `PHASE 03 // CRITICAL CONTAINMENT BREACH`;
+        stageTitle.textContent = 'ACT III: THE FINAL TOLL';
+        stageSubtitle.innerHTML = `Compromised by <strong class="text-amber-300">${state.act2Choice.backTitle}</strong>, the ${state.act1Choice.frontLabel} anomaly is spiraling out of control. Flip <strong class="text-red-400">one</strong> terminal vector to resolve the operation.`;
+        cardsData = ACT3_CARDS;
+        selectedCard = state.act3Choice;
+        selectedSubOption = state.act3SubOption;
+        proceedBtnText.textContent = 'RESOLVE OPERATION & OPEN FINAL DEBRIEFING ->';
+      }
+
+      if (selectedCard) {
+        proceedContainer.classList.remove('hidden');
+      } else {
+        proceedContainer.classList.add('hidden');
+      }
+
+      cardsGrid.innerHTML = cardsData
+        .map((card, index) => {
+          const isChosen = selectedCard && selectedCard.id === card.id;
+          const isLocked = selectedCard && selectedCard.id !== card.id;
+
+          // Determine dynamic narrative text for Acts 1, 2, 3
+          let narrativeText = '';
+          if (state.act === 1) {
+            narrativeText = card.narrative;
+          } else if (state.act === 2) {
+            narrativeText = card.narrativesByAct1[state.act1Choice.id];
+          } else if (state.act === 3) {
+            narrativeText = card.buildNarrative(state.act1Choice, state.act2Choice);
+          }
+
+          // Determine active sub-option pill if applicable
+          const activeOption = isChosen
+            ? selectedSubOption || (card.options ? card.options[0] : null)
+            : card.options
+            ? card.options[0]
+            : null;
+
+          const formattedPenaltyText = card.formatPenalty(activeOption);
+
+          // Option selector pills HTML (for cards with customizable skill/stat penalties)
+          const optionPillsHTML = card.options
+            ? `
+              <div class="mt-2.5 pt-2 border-t border-zinc-700">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">
+                  SELECT PENALTY ALLOCATION:
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${card.options
+                    .map((opt) => {
+                      const isOptSelected = activeOption === opt;
+                      return `
+                        <button type="button"
+                                data-option="${opt}"
+                                class="penalty-option-btn px-2.5 py-1 text-xs font-bold uppercase rounded-sm border transition cursor-pointer ${
+                                  isOptSelected
+                                    ? 'bg-amber-400 text-zinc-950 border-amber-300'
+                                    : 'bg-zinc-900 text-slate-100 border-zinc-600 hover:border-amber-400'
+                                }">
+                          ${opt}
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `
+            : '';
+
+          return `
+            <div class="perspective-container flip-card-wrapper ${isLocked ? 'is-locked' : ''} ${isChosen ? 'is-flipped-wrapper' : ''}"
+                 data-card-id="${card.id}">
+              <div class="flip-card-inner ${isChosen ? 'is-flipped' : ''} min-h-[340px]">
+                
+                <!-- CARD FRONT: High-Contrast Brutalist Obsidian Slate (#111417) -->
+                <div class="flip-card-face flip-card-front p-6 flex flex-col justify-between min-h-[340px] ${
+                  !selectedCard ? 'cursor-pointer' : ''
+                }"
+                     role="button"
+                     tabindex="${selectedCard ? '-1' : '0'}"
+                     aria-label="Select dossier ${card.frontLabel}">
+                  <!-- Top Dossier Index Framing -->
+                  <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                    <span class="text-xs font-bold tracking-[0.2em] text-emerald-400 uppercase">
+                      ${card.fileCode}
+                    </span>
+                    <span class="text-[11px] font-bold tracking-widest text-amber-400 uppercase px-2 py-0.5 bg-slate-900 border border-slate-700 rounded-sm">
+                      DOSSIER 0${index + 1}
+                    </span>
+                  </div>
+
+                  <!-- Center High-Contrast Title ONLY (Strict Prompt Requirement) -->
+                  <div class="my-auto py-8 text-center">
+                    <div class="inline-block mb-3">
+                      <div class="fbc-triangle mx-auto opacity-80"></div>
+                    </div>
+                    <h3 class="font-brutal text-3xl sm:text-4xl font-bold text-[#F8FAFC] tracking-wider uppercase leading-none">
+                      ${card.frontLabel}
+                    </h3>
+                  </div>
+
+                  <!-- Bottom Action Prompt -->
+                  <div class="border-t border-slate-700 pt-3 flex items-center justify-between text-xs font-bold tracking-wider uppercase">
+                    <span class="text-slate-200">${isLocked ? 'LEAD BYPASSED' : 'UNSEAL & COMMIT'}</span>
+                    <span class="text-emerald-400">${isLocked ? '████' : '[ CLICK TO FLIP ]'}</span>
+                  </div>
+                </div>
+
+                <!-- CARD BACK: Archival Warm-Ivory Manila Paper (#F5F2EB) + High-Contrast Ink (#0F172A) -->
+                <div class="flip-card-face flip-card-back p-5 sm:p-6 flex flex-col justify-between min-h-[340px]">
+                  <div>
+                    <!-- Top Archival Header -->
+                    <div class="flex items-start justify-between gap-2 pb-2 mb-2">
+                      <div>
+                        <span class="text-[10px] font-bold tracking-[0.18em] text-slate-800 uppercase block">
+                          TOP SECRET // ORCON // ${card.fileCode}
+                        </span>
+                        <h4 class="font-brutal text-xl sm:text-2xl font-bold text-[#0F172A] uppercase tracking-wide mt-0.5">
+                          ${card.backTitle}
+                        </h4>
+                      </div>
+                      <span class="rubber-stamp text-[10px] text-red-700 shrink-0">
+                        ACTIVE FILE
+                      </span>
+                    </div>
+
+                    <div class="thermal-rule mb-3" aria-hidden="true"></div>
+
+                    <!-- Narrative Prose -->
+                    <p class="font-typewriter text-sm sm:text-[15px] text-[#0F172A] leading-relaxed font-normal">
+                      ${narrativeText}
+                    </p>
+                  </div>
+
+                  <!-- High-Contrast Dark Penalty Readout Box (#18181B with #FEF08A & #FCA5A5) -->
+                  <div class="mt-4 bg-[#18181B] border-2 border-zinc-900 p-3.5 rounded-sm shadow-inner">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-[#FCA5A5]">
+                        ALLOCATED OPERATIONAL PENALTY
+                      </span>
+                      <span class="text-[10px] font-bold uppercase text-emerald-400">
+                        LOGGED TO SHEET
+                      </span>
+                    </div>
+                    <p class="text-xs sm:text-sm font-bold text-[#FEF08A] leading-snug">
+                      ${formattedPenaltyText}
+                    </p>
+                    ${optionPillsHTML}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Attach click & keyboard listeners to unflipped cards
+      if (!selectedCard) {
+        document.querySelectorAll('.flip-card-wrapper').forEach((wrapper) => {
+          const cardId = wrapper.getAttribute('data-card-id');
+          const frontFace = wrapper.querySelector('.flip-card-front');
+
+          const handleSelect = () => {
+            selectCardInCurrentAct(cardId);
+          };
+
+          frontFace.addEventListener('click', handleSelect);
+          frontFace.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleSelect();
+            }
+          });
+        });
+      }
+
+      // Attach listeners to penalty sub-option pills (if present on flipped card)
+      document.querySelectorAll('.penalty-option-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const chosenOpt = btn.getAttribute('data-option');
+          SoundFX.playTypewriterClack();
+
+          if (state.act === 1) {
+            state.act1SubOption = chosenOpt;
+          } else if (state.act === 2) {
+            state.act2SubOption = chosenOpt;
+          } else if (state.act === 3) {
+            state.act3SubOption = chosenOpt;
+          }
+          renderCurrentAct();
+          showToast(`ALLOCATION UPDATED: ${chosenOpt}`);
+        });
+      });
+    }
+
+    function selectCardInCurrentAct(cardId) {
+      SoundFX.playCardFlip();
+
+      if (state.act === 1) {
+        const found = ACT1_CARDS.find((c) => c.id === cardId);
+        state.act1Choice = found;
+        state.act1SubOption = found.options ? found.options[0] : null;
+      } else if (state.act === 2) {
+        const found = ACT2_CARDS.find((c) => c.id === cardId);
+        state.act2Choice = found;
+        state.act2SubOption = found.options ? found.options[0] : null;
+      } else if (state.act === 3) {
+        const found = ACT3_CARDS.find((c) => c.id === cardId);
+        state.act3Choice = found;
+        state.act3SubOption = found.options ? found.options[0] : null;
+      }
+
+      renderCurrentAct();
+    }
+
+    /**
+     * ============================================================================
+     * RENDER FINAL RESOLUTION: CLASSIFIED AFTER-ACTION DOSSIER
+     * ============================================================================
+     */
+    function renderFinalDossier() {
+      const container = document.getElementById('final-dossier-container');
+      const a1 = state.act1Choice;
+      const a2 = state.act2Choice;
+      const a3 = state.act3Choice;
+      const echo = TEAMMATE_ECHOES[a1.id];
+
+      const act2Narrative = a2.narrativesByAct1[a1.id];
+      const act3Narrative = a3.buildNarrative(a1, a2);
+      const penalties = getAccumulatedPenalties();
+
+      container.innerHTML = `
+        <!-- ARCHIVAL MANILA DOSSIER SHEET -->
+        <article class="bg-[#F5F2EB] text-[#0F172A] border-2 border-slate-300 p-6 sm:p-8 rounded-sm shadow-2xl space-y-6">
+          <!-- Dossier Masthead -->
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-4">
+            <div>
+              <div class="text-xs font-bold tracking-[0.22em] uppercase text-slate-800">
+                DELTA GREEN // INTERNAL AFTER-ACTION RECORD // ${a1.fileCode}
+              </div>
+              <h3 class="font-brutal text-3xl sm:text-4xl font-bold uppercase tracking-wide text-[#0F172A] mt-1">
+                OPERATION: ${a1.frontLabel} — FINAL DEBRIEF
+              </h3>
+            </div>
+            <div class="rubber-stamp text-sm text-red-700">
+              KIA // EXPUNGED
+            </div>
+          </div>
+
+          <!-- 1. COMPLETE UNIFIED STORY SUMMARY (Acts I, II, III) -->
+          <div class="space-y-4">
+            <h4 class="font-brutal text-lg font-bold uppercase tracking-wider bg-[#0F172A] text-[#F8FAFC] px-3 py-1.5 inline-block">
+              I. CHRONOLOGICAL OPERATIONAL RECORD
+            </h4>
+
+            <div class="space-y-3 font-typewriter text-sm sm:text-[15px] leading-relaxed text-[#0F172A]">
+              <div class="p-3.5 bg-white/75 border-l-4 border-[#0F172A]">
+                <span class="font-bold uppercase text-xs tracking-wider block text-slate-800 mb-1">
+                  ACT I — DEPLOYMENT (${a1.backTitle})
+                </span>
+                <p>${a1.narrative}</p>
+              </div>
+
+              <div class="p-3.5 bg-white/75 border-l-4 border-amber-700">
+                <span class="font-bold uppercase text-xs tracking-wider block text-amber-900 mb-1">
+                  ACT II — BETRAYAL &amp; FRICTION (${a2.backTitle})
+                </span>
+                <p>${act2Narrative}</p>
+              </div>
+
+              <div class="p-3.5 bg-white/75 border-l-4 border-red-800">
+                <span class="font-bold uppercase text-xs tracking-wider block text-red-900 mb-1">
+                  ACT III — THE FINAL TOLL (${a3.backTitle})
+                </span>
+                <p>${act3Narrative}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. FALLEN OPERATIVE & HOW THEY FELL + SHARED PENALTY ("THE ECHO") -->
+          <div class="bg-[#18181B] text-[#F8FAFC] border-2 border-zinc-900 p-5 rounded-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-700 pb-3">
+              <div>
+                <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-[#FCA5A5] block">
+                  II. CASUALTY &amp; PSYCHOLOGICAL CONTAGION REPORT
+                </span>
+                <h4 class="font-brutal text-2xl font-bold uppercase text-white mt-0.5">
+                  FALLEN OPERATIVE: ${a1.teammateName}
+                </h4>
+              </div>
+              <span class="px-2.5 py-1 bg-red-950 border border-red-500 text-red-200 text-xs font-bold uppercase rounded-sm">
+                STATUS: KILLED IN ACTION
+              </span>
+            </div>
+
+            <div class="text-xs sm:text-sm text-slate-200 space-y-2 leading-relaxed">
+              <p>
+                <strong class="text-emerald-400 uppercase">OPERATIVE PROFILE:</strong> ${a1.teammateName} — ${a1.teammateRole}.
+              </p>
+              <p>
+                <strong class="text-[#FCA5A5] uppercase">MANNER OF SACRIFICE (${a3.backTitle}):</strong>
+                During the terminal containment crisis in ${a1.frontLabel}, ${a1.teammateName} sacrificed themselves to prevent mass civilian exposure and preserve the Cell's cover—leaving you alone to falsify the official paper trail.
+              </p>
+            </div>
+
+            <!-- SHARED PENALTY BOX -->
+            <div class="bg-zinc-950 border-2 border-amber-400 p-4 rounded-sm">
+              <div class="text-xs font-bold tracking-[0.18em] uppercase text-amber-400 mb-1">
+                SHARED PENALTY — TEAMMATE'S ECHO ${echo.title}
+              </div>
+              <p class="text-sm font-bold text-[#FEF08A] leading-snug">
+                ${echo.title}: ${echo.penaltyText}
+              </p>
+            </div>
+          </div>
+
+          <!-- 3. COMPLETE CUMULATIVE PENALTY LEDGER -->
+          <div class="space-y-3">
+            <h4 class="font-brutal text-lg font-bold uppercase tracking-wider bg-[#0F172A] text-[#F8FAFC] px-3 py-1.5 inline-block">
+              III. COMPLETE CUMULATIVE CHARACTER SHEET LEDGER
+            </h4>
+
+            <div class="bg-[#111417] text-slate-50 border-2 border-slate-800 p-4 rounded-sm space-y-2.5">
+              ${penalties
+                .map(
+                  (item, idx) => `
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-800 pb-2 last:border-b-0 last:pb-0">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase text-emerald-400 mr-2">[0${idx + 1}] ${item.phase}:</span>
+                      <span class="text-xs font-bold text-slate-200">${item.source}</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-[#FEF08A]">
+                      ${item.text}
+                    </div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <!-- ACTION BUTTONS -->
+          <div class="pt-2 flex flex-col sm:flex-row gap-3">
+            <button id="copy-full-dossier-btn" type="button"
+                    class="flex-1 py-3.5 px-5 bg-[#0F172A] hover:bg-slate-800 text-emerald-400 border-2 border-[#0F172A] font-brutal text-lg font-bold uppercase tracking-wider rounded-sm transition cursor-pointer">
+              COPY FULL DOSSIER &amp; PENALTIES
+            </button>
+            <button id="restart-full-btn" type="button"
+                    class="py-3.5 px-5 bg-red-800 hover:bg-red-700 text-white border-2 border-red-950 font-brutal text-lg font-bold uppercase tracking-wider rounded-sm transition cursor-pointer">
+              START NEW OPERATION
+            </button>
+          </div>
+        </article>
+      `;
+
+      // Bind Final Dossier Buttons
+      document.getElementById('copy-full-dossier-btn').addEventListener('click', () => {
+        const plainReport = buildPlainTextReport();
+        copyTextToClipboard(plainReport, 'FULL AFTER-ACTION DOSSIER COPIED');
+      });
+
+      document.getElementById('restart-full-btn').addEventListener('click', resetOperation);
+    }
+
+    function buildPlainTextReport() {
+      const a1 = state.act1Choice;
+      const a2 = state.act2Choice;
+      const a3 = state.act3Choice;
+      const penalties = getAccumulatedPenalties();
+
+      let lines = [
+        '====================================================',
+        `DELTA GREEN // AFTER-ACTION DOSSIER (${a1.fileCode})`,
+        `OPERATION: ${a1.backTitle}`,
+        '====================================================',
+        '',
+        `[ACT I - DEPLOYMENT] ${a1.backTitle}`,
+        a1.narrative,
+        '',
+        `[ACT II - BETRAYAL & FRICTION] ${a2.backTitle}`,
+        a2.narrativesByAct1[a1.id],
+        '',
+        `[ACT III - THE FINAL TOLL] ${a3.backTitle}`,
+        a3.buildNarrative(a1, a2),
+        '',
+        '----------------------------------------------------',
+        `FALLEN OPERATIVE: ${a1.teammateName} (${a1.teammateRole}) [KIA]`,
+        'CUMULATIVE CHARACTER SHEET PENALTIES:',
+        ...penalties.map((p, i) => `${i + 1}. [${p.phase}] ${p.text}`),
+        '===================================================='
+      ];
+      return lines.join('\n');
+    }
+
+    function resetOperation() {
+      SoundFX.playTypewriterClack();
+      state.act = 1;
+      state.act1Choice = null;
+      state.act1SubOption = null;
+      state.act2Choice = null;
+      state.act2SubOption = null;
+      state.act3Choice = null;
+      state.act3SubOption = null;
+      renderCurrentAct();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('NEW OPERATION INITIALIZED');
+    }
+
+    /**
+     * ============================================================================
+     * EVENT WIRING & INITIALIZATION
+     * ============================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Proceed Button (Act 1 -> Act 2 -> Act 3 -> Final Dossier)
+      document.getElementById('proceed-btn').addEventListener('click', () => {
+        if (state.act === 1 && state.act1Choice) {
+          SoundFX.playTypewriterClack();
+          state.act = 2;
+          renderCurrentAct();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (state.act === 2 && state.act2Choice) {
+          SoundFX.playTypewriterClack();
+          state.act = 3;
+          renderCurrentAct();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (state.act === 3 && state.act3Choice) {
+          SoundFX.playRadioConfirm();
+          state.act = 4;
+          renderCurrentAct();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      // Audio Toggle
+      document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+        const isOn = SoundFX.toggle();
+        const label = document.getElementById('audio-label');
+        const indicator = document.getElementById('audio-indicator');
+        label.textContent = isOn ? '[AUDIO: ON]' : '[AUDIO: OFF]';
+        if (isOn) {
+          indicator.classList.remove('bg-slate-600');
+          indicator.classList.add('bg-emerald-400', 'animate-signal');
+        } else {
+          indicator.classList.remove('bg-emerald-400', 'animate-signal');
+          indicator.classList.add('bg-slate-600');
+        }
+      });
+
+      // Header Reset
+      document.getElementById('header-reset-btn').addEventListener('click', resetOperation);
+
+      // Sidebar Copy Ledger
+      document.getElementById('copy-ledger-btn').addEventListener('click', () => {
+        const penalties = getAccumulatedPenalties();
+        if (penalties.length === 0) {
+          showToast('NO PENALTIES RECORDED YET');
+          return;
+        }
+        const summary = penalties.map((p, i) => `${i + 1}. ${p.text}`).join('\n');
+        copyTextToClipboard(summary, 'PENALTY LEDGER COPIED');
+      });
+
+      // Mobile Dossier Collapsible Toggle
+      document.getElementById('mobile-dossier-toggle').addEventListener('click', () => {
+        const body = document.getElementById('dossier-body');
+        body.classList.toggle('hidden');
+      });
+
+      // Initial Render
+      renderCurrentAct();
+    });
+  </script>
+  <!-- Shared room sync: everyone with the same room code sees the same operation -->
+  <script type="module">
+    import { connect } from "./dgsync.js?v=20261213b";
+    const origRender = renderCurrentAct;
+    let sync = null, applying = false;
+
+    window.renderCurrentAct = function () {
+      origRender();
+      if (!applying) sync?.push();
+    };
+
+    const getState = () => ({
+      act: state.act,
+      a1: state.act1Choice?.id || null, s1: state.act1SubOption ?? null,
+      a2: state.act2Choice?.id || null, s2: state.act2SubOption ?? null,
+      a3: state.act3Choice?.id || null, s3: state.act3SubOption ?? null
+    });
+
+    const find = (list, id) => (id && list.find(c => c.id === id)) || null;
+
+    function applyState(d, { remote }) {
+      if (!d) return;
+      const a1 = find(ACT1_CARDS, d.a1), a2 = find(ACT2_CARDS, d.a2), a3 = find(ACT3_CARDS, d.a3);
+      let act = [1, 2, 3, 4].includes(d.act) ? d.act : 1;
+      // Never land on an act whose earlier choices are missing
+      if (act >= 2 && !a1) act = 1;
+      if (act >= 3 && !a2) act = 2;
+      if (act >= 4 && !a3) act = 3;
+      const prev = getState();
+      state.act = act;
+      state.act1Choice = a1; state.act1SubOption = d.s1 ?? null;
+      state.act2Choice = a2; state.act2SubOption = d.s2 ?? null;
+      state.act3Choice = a3; state.act3SubOption = d.s3 ?? null;
+      applying = true;
+      try { window.renderCurrentAct(); } finally { applying = false; }
+      if (!remote) return;
+      if (act !== prev.act) {
+        if (act === 1 && !a1) showToast('NEW OPERATION INITIALIZED');
+        if (act === 4) SoundFX.playRadioConfirm(); else SoundFX.playTypewriterClack();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if ((d.a1 !== prev.a1) || (d.a2 !== prev.a2) || (d.a3 !== prev.a3)) {
+        SoundFX.playCardFlip();
+      } else if ((d.s1 !== prev.s1) || (d.s2 !== prev.s2) || (d.s3 !== prev.s3)) {
+        SoundFX.playTypewriterClack();
+      }
+    }
+
+    sync = await connect({ key: "toll", title: "Operational Toll", getState, applyState });
+  </script>
+</body>
+</html>

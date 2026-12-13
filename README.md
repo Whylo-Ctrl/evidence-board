@@ -96,3 +96,12 @@ Redaction is for atmosphere. The original words are still saved behind the scene
 ### Handler controls
 
 In **Case settings**, the Handler sets the scene for everyone: the **room** (a dark office with a desk lamp, rotary phone and typewriter on the desk under the board, the den, archive, precinct or tabletop, where the board sits right where it is in the photo, or a cabin, study, workshop, factory, white brick room or garage, each a real photo) and the **board** (plywood in a dark wooden frame, cork in a pine frame, cork in a metal frame, a whiteboard, or pinning straight to the wall). The Handler also picks whether the board stands on a wooden **easel** or is **hung on the wall** from a wire and nail. In the dark office the board always hangs on the wall above the desk. **Lighting** can be a moody **desk lamp** (warm light from the lower left, dark corners) or **lights on**. New cases start in the cabin with the plywood board on an easel, lit by the desk lamp. The Handler can also remove agents and clear the whole board (items, strings and marker lines). Anyone can turn pin sounds on or off for themselves.
+
+## Other tools
+
+Two more pages share the same Firebase rooms, so everyone with the same 4-character room code sees the same thing live. An evidence board case code works there too.
+
+- **Operation Selector** (`operation-selector.html`): two Agents take turns claiming 5 of 24 sealed operations each.
+- **Operational Toll Dossier** (`after-action-dossier.html`): pick one card in each of three acts to build the after-action record and its penalties.
+
+Open a page, then type a room code or tap **Start a new room**. Tap **Invite** in the bottom-left corner to copy a link that joins the same room.

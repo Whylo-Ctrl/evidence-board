@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOP SECRET // DELTA GREEN — JOINT OPERATION SELECTOR</title>
+  <!-- Google Fonts: Oswald, Space Grotesk, IBM Plex Mono, Courier Prime -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            condensed: ['"Oswald"', '"Space Grotesk"', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            typewriter: ['"Courier Prime"', 'monospace'],
+          },
+          colors: {
+            concrete: {
+              950: '#0a0b0c',
+              900: '#0d0f10',
+              850: '#14171a',
+              800: '#16191c',
+              700: '#252a30',
+              600: '#3a414a',
+            },
+            archival: {
+              paper: '#f4f1ea',
+              edge: '#e5dfd1',
+              ink: '#111315',
+            },
+            dg: {
+              green: '#10b981',
+              amber: '#f59e0b',
+              cyan: '#38bdf8',
+              crimson: '#dc2626',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Base Brutalist & CRT Styling */
+    :root {
+      --agent1-color: #f59e0b;
+      --agent2-color: #38bdf8;
+    }
+
+    body {
+      background-color: #0d0f10;
+      color: #f4f1ea;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Concrete Grid Texture */
+    .bg-brutalist-grid {
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* CRT Scanlines & Vignette Overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: 
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%),
+        radial-gradient(circle at center, transparent 62%, rgba(0, 0, 0, 0.52) 100%);
+      background-size: 100% 3px, 100% 100%;
+      transition: opacity 0.25s ease;
+    }
+    .crt-hidden {
+      opacity: 0;
+    }
+
+    /* 3D Card Flip Mechanics */
+    .card-scene {
+      perspective: 1400px;
+    }
+    .card-inner {
+      position: relative;
+      display: grid;
+      width: 100%;
+      height: 100%;
+      min-height: 410px;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-scene.is-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      grid-area: 1 / 1;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 4px;
+    }
+    .card-front {
+      background-color: #14171a;
+      border: 2px solid #2c323a;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-scene:not(.is-flipped):not(.is-locked):hover .card-front {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 10px 24px -6px rgba(0, 0, 0, 0.85);
+      transform: translateY(-2px);
+    }
+    .card-back {
+      transform: rotateY(180deg);
+      background-color: #f4f1ea;
+      color: #111315;
+      border: 3px solid #111315;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Rubber Stamp Styling */
+    .dossier-stamp {
+      font-family: 'Space Grotesk', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: 2px solid currentColor;
+      padding: 1px 6px;
+      font-weight: 700;
+      transform: rotate(-2deg);
+      display: inline-block;
+    }
+
+    /* Custom Scrollbar for Dossier Logs */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0f10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3a414a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f59e0b;
+    }
+
+    /* Active Turn Pulse */
+    @keyframes activeBorderPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .turn-pulse {
+      animation: activeBorderPulse 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-brutalist-grid min-h-screen flex flex-col selection:bg-amber-500 selection:text-black">
+
+  <!-- CRT Scanline Overlay -->
+  <div id="crtOverlay" class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- TOP CLASSIFICATION & SYSTEM CONTROL BAR -->
+  <header class="sticky top-0 z-40 bg-concrete-950/95 backdrop-blur border-b-2 border-concrete-700">
+    <!-- Security Banner -->
+    <div class="bg-dg-crimson text-white text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] px-3 py-1 flex items-center justify-between uppercase">
+      <span class="truncate">TOP SECRET // ORCON // SPECIAL ACCESS REQUIRED</span>
+      <span class="hidden md:inline">FBC / DELTA GREEN JOINT ARCHIVE — FORM 88-B</span>
+      <span class="flex items-center gap-1.5 shrink-0">
+        <span class="inline-block w-2 h-2 rounded-full bg-white animate-pulse"></span>
+        CASE ROOM LIVE
+      </span>
+    </div>
+
+    <!-- Main Header Toolbar -->
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Emblem & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-concrete-850 border-2 border-emerald-500/80 rounded flex items-center justify-center shrink-0 shadow-inner" title="Delta Green Sigil">
+          <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polygon points="12 3 22 20 2 20" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-lg sm:text-xl tracking-wider uppercase text-archival-paper leading-none">
+              OPERATION SELECTOR
+            </h1>
+            <span class="text-[10px] px-1.5 py-0.5 bg-concrete-800 border border-concrete-600 text-amber-400 rounded font-mono uppercase">
+              24 FILES
+            </span>
+          </div>
+          <p class="text-[11px] text-neutral-400 font-mono mt-0.5">
+            BLIND FIELD ASSIGNMENT // 2 AGENTS // 5 DEPLOYMENTS EACH
+          </p>
+        </div>
+      </div>
+
+      <!-- Control Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleCrt" type="button"
+          class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase tracking-wider rounded border border-concrete-600 bg-concrete-850 text-amber-400 hover:border-amber-400 transition flex items-center gap-1.5"
+          title="Toggle 1990s CRT Scanline Overlay">
+          <span id="crtDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          CRT: <span id="crtLabel">ON</span>
+        </button>
+
+        <button id="btnToggleAudio" type="button"
+          class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase tracking-wider rounded border border-concrete-600 bg-concrete-850 text-emerald-400 hover:border-emerald-400 transition flex items-center gap-1.5"
+          title="Toggle Analog Foley Sound Effects">
+          <span id="audioDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          AUDIO: <span id="audioLabel">ON</span>
+        </button>
+
+        <button id="btnHowToPlay" type="button"
+          class="px-2.5 py-1.5 text-xs font-mono font-semibold uppercase tracking-wider rounded border border-concrete-600 bg-concrete-850 text-archival-paper hover:border-archival-paper transition">
+          [?] PROTOCOL
+        </button>
+
+        <button id="btnNewDeployment" type="button"
+          class="px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider rounded border-2 border-amber-500 bg-amber-500/15 text-amber-300 hover:bg-amber-500 hover:text-black transition">
+          ↻ NEW DEPLOYMENT
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- ACTIVE TURN BANNER -->
+    <section id="turnBanner" aria-live="polite"
+      class="rounded border-2 border-amber-500 bg-concrete-850 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg transition-colors duration-300">
+      <div class="flex items-center gap-3">
+        <span id="turnBeacon" class="w-3.5 h-3.5 rounded-full bg-amber-400 turn-pulse shrink-0"></span>
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400">
+            CURRENT CASE ROOM DIRECTIVE
+          </div>
+          <div id="turnHeadline" class="font-display font-bold text-base sm:text-lg tracking-wide uppercase text-amber-400">
+            ACTIVE TURN: AGENT 1 — SELECT AN OPERATION (1 PT)
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
+        <span id="remainingCounter" class="text-xs font-mono px-2.5 py-1 rounded bg-concrete-950 border border-concrete-700 text-neutral-300">
+          ASSIGNED: <strong class="text-white">0 / 10</strong> &nbsp;|&nbsp; UNOPENED: <strong class="text-white">24</strong>
+        </span>
+        <button id="btnOpenDebriefTop" type="button"
+          class="hidden px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider rounded bg-emerald-500 text-black hover:bg-emerald-400 transition">
+          VIEW DEBRIEFING REPORT
+        </button>
+      </div>
+    </section>
+
+    <!-- TWO-PLAYER COMMAND CONSOLE -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- PLAYER 1 CARD -->
+      <div id="player1Panel" class="rounded border-2 border-amber-500 bg-concrete-850 p-4 transition-all duration-300 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-concrete-700">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 text-[11px] font-mono font-bold uppercase bg-amber-500 text-black rounded">
+              P1
+            </span>
+            <div class="relative flex items-center">
+              <input id="p1NameInput" type="text" value="AGENT 1" maxlength="22" aria-label="Player 1 Callsign"
+                class="bg-concrete-950 border border-concrete-600 focus:border-amber-400 focus:outline-none rounded px-2.5 py-1 font-display font-bold text-base uppercase tracking-wider text-amber-400 w-44 sm:w-52" />
+              <span class="ml-1.5 text-[10px] text-neutral-500 uppercase hidden sm:inline" title="Click name to edit callsign">[EDIT]</span>
+            </div>
+          </div>
+
+          <!-- 5-Point Tactical Pip Meter -->
+          <div class="flex items-center gap-2.5">
+            <span id="p1PointsText" class="font-mono text-xs font-bold text-amber-400">5 / 5 PTS</span>
+            <div id="p1Pips" class="flex items-center gap-1.5" aria-label="Player 1 Remaining Points">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Player 1 Summary Strip -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-neutral-300">
+          <div>
+            CLAIMED OPS: <strong id="p1OpCount" class="text-white">0 / 5</strong>
+          </div>
+          <div>
+            FIELD TIME: <strong id="p1DaysTotal" class="text-amber-300">0 DAYS</strong>
+          </div>
+          <div id="p1TurnBadge" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500 text-amber-300 text-[10px] font-bold uppercase">
+            ▶ ACTIVE TURN
+          </div>
+        </div>
+
+        <!-- Player 1 Claimed Mini-Chips -->
+        <div id="p1ClaimedChips" class="mt-3 flex flex-wrap gap-1.5 min-h-[28px]">
+          <span class="text-[11px] text-neutral-500 italic">No operations assigned yet. Select a file from the board.</span>
+        </div>
+      </div>
+
+      <!-- PLAYER 2 CARD -->
+      <div id="player2Panel" class="rounded border-2 border-concrete-700 bg-concrete-850 p-4 transition-all duration-300 shadow-md opacity-90">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-concrete-700">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 text-[11px] font-mono font-bold uppercase bg-sky-400 text-black rounded">
+              P2
+            </span>
+            <div class="relative flex items-center">
+              <input id="p2NameInput" type="text" value="AGENT 2" maxlength="22" aria-label="Player 2 Callsign"
+                class="bg-concrete-950 border border-concrete-600 focus:border-sky-400 focus:outline-none rounded px-2.5 py-1 font-display font-bold text-base uppercase tracking-wider text-sky-400 w-44 sm:w-52" />
+              <span class="ml-1.5 text-[10px] text-neutral-500 uppercase hidden sm:inline" title="Click name to edit callsign">[EDIT]</span>
+            </div>
+          </div>
+
+          <!-- 5-Point Tactical Pip Meter -->
+          <div class="flex items-center gap-2.5">
+            <span id="p2PointsText" class="font-mono text-xs font-bold text-sky-400">5 / 5 PTS</span>
+            <div id="p2Pips" class="flex items-center gap-1.5" aria-label="Player 2 Remaining Points">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Player 2 Summary Strip -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-neutral-300">
+          <div>
+            CLAIMED OPS: <strong id="p2OpCount" class="text-white">0 / 5</strong>
+          </div>
+          <div>
+            FIELD TIME: <strong id="p2DaysTotal" class="text-sky-300">0 DAYS</strong>
+          </div>
+          <div id="p2TurnBadge" class="px-2 py-0.5 rounded bg-concrete-900 border border-concrete-700 text-neutral-500 text-[10px] font-bold uppercase">
+            STANDBY
+          </div>
+        </div>
+
+        <!-- Player 2 Claimed Mini-Chips -->
+        <div id="p2ClaimedChips" class="mt-3 flex flex-wrap gap-1.5 min-h-[28px]">
+          <span class="text-[11px] text-neutral-500 italic">Awaiting deployment assignment.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- POST-DEPLOYMENT ACTION BAR (Appears when 10 cards are selected) -->
+    <section id="postGameBanner" class="hidden rounded border-2 border-emerald-500 bg-concrete-850 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
+      <div>
+        <div class="text-xs font-mono uppercase tracking-[0.18em] text-emerald-400 font-bold">
+          ALL 10 DEPLOYMENT POINTS EXPENDED // CYCLE COMPLETE
+        </div>
+        <p class="text-sm text-archival-paper mt-1">
+          Both agents have completed their 5 assigned operations. Review the full After-Action Debriefing, copy the report for Discord/VTT, or declassify the remaining 14 unpicked files.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <button id="btnViewDebrief" type="button"
+          class="px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded bg-emerald-500 text-black hover:bg-emerald-400 transition">
+          OPEN DEBRIEFING SUMMARY
+        </button>
+        <button id="btnDeclassifyAll" type="button"
+          class="px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded border-2 border-amber-400 bg-amber-500/15 text-amber-300 hover:bg-amber-400 hover:text-black transition">
+          DECLASSIFY REMAINING 14 FILES
+        </button>
+        <button id="btnCopyReportBanner" type="button"
+          class="px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded border border-concrete-500 bg-concrete-900 text-archival-paper hover:border-white transition">
+          COPY AFTER-ACTION REPORT
+        </button>
+      </div>
+    </section>
+
+    <!-- 24-CARD OPERATION GRID -->
+    <section aria-label="Classified Operation Board">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display font-bold text-sm uppercase tracking-[0.15em] text-neutral-300 flex items-center gap-2">
+          <span class="w-2 h-2 bg-emerald-500 inline-block"></span>
+          SEALED CASE FILES (OP01 — OP24)
+        </h2>
+        <span class="text-[11px] font-mono text-neutral-400">
+          CLICK SEALED FILE TO CLAIM (1 PT) &bull; CLICK OPENED FILE TO INSPECT DOSSIER
+        </span>
+      </div>
+
+      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+        <!-- 24 Cards rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- LIVE AFTER-ACTION DOSSIER LOGS (SIDE-BY-SIDE LEDGER) -->
+    <section class="pt-4 border-t-2 border-concrete-700">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="font-display font-bold text-base uppercase tracking-[0.14em] text-archival-paper flex items-center gap-2">
+          <span class="text-emerald-400">△</span> AFTER-ACTION DOSSIER LEDGERS
+        </h2>
+        <button id="btnCopyReportLedger" type="button"
+          class="px-3 py-1.5 text-xs font-mono font-semibold uppercase tracking-wider rounded border border-concrete-600 bg-concrete-850 text-archival-paper hover:border-amber-400 hover:text-amber-300 transition">
+          📋 COPY REPORT FOR VTT / DISCORD
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Player 1 Detailed Ledger -->
+        <div class="rounded border-2 border-concrete-700 bg-concrete-850 overflow-hidden flex flex-col">
+          <div class="bg-concrete-950 px-4 py-2.5 border-b border-concrete-700 flex items-center justify-between">
+            <span id="ledgerP1Title" class="font-display font-bold text-sm uppercase tracking-wider text-amber-400">
+              AGENT 1 — DEPLOYMENT LOG
+            </span>
+            <span id="ledgerP1Stats" class="font-mono text-xs text-neutral-400">0 OPS | 0 DAYS</span>
+          </div>
+          <div id="ledgerP1Body" class="p-4 space-y-3 flex-1">
+            <div class="text-xs font-mono text-neutral-500 py-6 text-center border border-dashed border-concrete-700 rounded">
+              AWAITING FIELD SELECTIONS...
+            </div>
+          </div>
+        </div>
+
+        <!-- Player 2 Detailed Ledger -->
+        <div class="rounded border-2 border-concrete-700 bg-concrete-850 overflow-hidden flex flex-col">
+          <div class="bg-concrete-950 px-4 py-2.5 border-b border-concrete-700 flex items-center justify-between">
+            <span id="ledgerP2Title" class="font-display font-bold text-sm uppercase tracking-wider text-sky-400">
+              AGENT 2 — DEPLOYMENT LOG
+            </span>
+            <span id="ledgerP2Stats" class="font-mono text-xs text-neutral-400">0 OPS | 0 DAYS</span>
+          </div>
+          <div id="ledgerP2Body" class="p-4 space-y-3 flex-1">
+            <div class="text-xs font-mono text-neutral-500 py-6 text-center border border-dashed border-concrete-700 rounded">
+              AWAITING FIELD SELECTIONS...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-concrete-800 bg-concrete-950 py-4 px-4 sm:px-6 text-[11px] font-mono text-neutral-500 flex flex-wrap items-center justify-between gap-2">
+    <span>DELTA GREEN // FEDERAL BUREAU OF CONTROL — JOINT CASE ARCHIVE</span>
+    <span>UNAUTHORIZED REPRODUCTION PUNISHABLE UNDER EXECUTIVE DIRECTIVE 19-47</span>
+  </footer>
+
+  <!-- TOAST NOTIFICATION (Replaces alert()) -->
+  <div id="toastNotification" role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded border-2 border-emerald-400 bg-concrete-950 text-archival-paper px-4 py-3 shadow-2xl font-mono text-xs">
+    <div class="flex items-center gap-2.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toastMessage">Notification</span>
+    </div>
+  </div>
+
+  <!-- MODAL 1: CASE FILE INSPECTION MODAL (Large Readability View) -->
+  <div id="inspectModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-archival-paper text-archival-ink border-4 border-concrete-950 rounded max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Top Classification -->
+      <div class="bg-concrete-950 text-archival-paper px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2 font-mono text-xs tracking-widest uppercase">
+          <span class="text-emerald-400">△</span>
+          <span>CASE FILE INSPECTION // DECLASSIFIED</span>
+        </div>
+        <button id="closeInspectModal" type="button" class="text-neutral-400 hover:text-white font-mono text-sm font-bold px-2 py-0.5 rounded border border-concrete-700">
+          [ESC / CLOSE]
+        </button>
+      </div>
+
+      <!-- Modal Archival Paper Content -->
+      <div id="inspectModalContent" class="p-6 sm:p-8 overflow-y-auto space-y-5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: END-OF-DEPLOYMENT DEBRIEFING SUMMARY MODAL -->
+  <div id="debriefModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-concrete-900 text-archival-paper border-2 border-emerald-500 rounded max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Header -->
+      <div class="bg-concrete-950 px-5 py-3.5 border-b border-concrete-700 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-mono tracking-[0.2em] text-emerald-400 uppercase">
+            TOP SECRET // AFTER-ACTION DEBRIEFING
+          </div>
+          <h3 class="font-display font-bold text-lg sm:text-xl uppercase tracking-wide text-white">
+            JOINT DEPLOYMENT SUMMARY REPORT
+          </h3>
+        </div>
+        <button id="closeDebriefModal" type="button" class="text-neutral-400 hover:text-white font-mono text-xs font-bold px-2.5 py-1 rounded border border-concrete-700">
+          [CLOSE]
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div id="debriefModalBody" class="p-5 sm:p-6 overflow-y-auto space-y-6">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="bg-concrete-950 px-5 py-3.5 border-t border-concrete-700 flex flex-wrap items-center justify-between gap-3">
+        <button id="btnModalDeclassify" type="button"
+          class="px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded border border-amber-400 bg-amber-500/15 text-amber-300 hover:bg-amber-400 hover:text-black transition">
+          DECLASSIFY REMAINING 14 FILES
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnModalCopy" type="button"
+            class="px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded bg-emerald-500 text-black hover:bg-emerald-400 transition">
+            📋 COPY REPORT FOR VTT / DISCORD
+          </button>
+          <button id="btnModalNewGame" type="button"
+            class="px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider rounded border border-concrete-500 bg-concrete-800 text-white hover:border-white transition">
+            ↻ NEW DEPLOYMENT
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PROTOCOL / HOW TO PLAY MODAL -->
+  <div id="protocolModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-concrete-900 text-archival-paper border-2 border-amber-500 rounded max-w-xl w-full shadow-2xl overflow-hidden">
+      <div class="bg-concrete-950 px-5 py-3 border-b border-concrete-700 flex items-center justify-between">
+        <span class="font-display font-bold text-sm uppercase tracking-widest text-amber-400">
+          BRIEFING PROTOCOL // FIELD RULES
+        </span>
+        <button id="closeProtocolModal" type="button" class="text-neutral-400 hover:text-white font-mono text-xs px-2 py-0.5 border border-concrete-700 rounded">
+          [CLOSE]
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm font-mono leading-relaxed text-neutral-200">
+        <p><strong class="text-amber-400">1. BLIND INTELLIGENCE:</strong> All 24 operations are shuffled randomly beneath files <span class="text-white font-bold">OP01</span> through <span class="text-white font-bold">OP24</span>. Before selection, only the file code and geographic location are visible.</p>
+        <p><strong class="text-amber-400">2. ALTERNATING DEPLOYMENTS:</strong> Two Agents begin with <span class="text-white font-bold">5 Points</span> each. On your turn, click one sealed file to spend 1 Point, reveal the mission, and log its narrative and mechanical effects to your Agent Dossier.</p>
+        <p><strong class="text-amber-400">3. DOSSIER INSPECTION:</strong> Click any already-flipped card to open a full-screen Case File Inspection sheet for easy reading at the table.</p>
+        <p><strong class="text-amber-400">4. END OF CYCLE:</strong> Once all 10 Points are spent (5 operations per Agent), the Joint Debriefing Summary unlocks—allowing you to copy a clean text report for Discord/VTT or declassify the remaining 14 unpicked files.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CONFIRM NEW DEPLOYMENT MODAL (Replaces confirm()) -->
+  <div id="confirmResetModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-concrete-900 text-archival-paper border-2 border-dg-crimson rounded max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="bg-dg-crimson text-white px-4 py-2.5 font-display font-bold text-sm uppercase tracking-wider">
+        CONFIRM ARCHIVE SHUFFLE
+      </div>
+      <div class="p-5 space-y-4 font-mono text-xs sm:text-sm">
+        <p class="text-neutral-200">
+          Purge current deployment logs, reset both Agents to <strong class="text-white">5 / 5 PTS</strong>, and randomly reshuffle all 24 operations?
+        </p>
+        <div class="flex items-center justify-end gap-2.5">
+          <button id="cancelResetBtn" type="button" class="px-3 py-1.5 rounded border border-concrete-600 bg-concrete-800 text-neutral-300 hover:text-white">
+            CANCEL
+          </button>
+          <button id="confirmResetBtn" type="button" class="px-3.5 py-1.5 rounded bg-dg-crimson text-white font-bold hover:bg-red-500">
+            SHUFFLE &amp; RESET
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. COMPLETE VERBATIM DATASET OF 24 DELTA GREEN OPERATIONS
+     * =========================================================================
+     */
+    const OPERATIONS_DATA = [
+      {
+        id: 1,
+        name: "CAROUSEL SLIDE",
+        duration: "3 Days",
+        days: 3,
+        location: "Maryland",
+        category: "Purely Positive",
+        tone: "positive",
+        description: "Replaced the cooling fan on a 1970s Kodak slide projector locked in a sub-basement vault. Whenever it clicked, the blank wall showed childhood memories none of you actually lived-yet somehow they left you oddly centered.",
+        effect: "+3% Craft (Electronics) (or Alertness) and +1 SAN."
+      },
+      {
+        id: 2,
+        name: "AMBER FILAMENT",
+        duration: "2 Days",
+        days: 2,
+        location: "Delaware",
+        category: "Purely Positive",
+        tone: "positive",
+        description: "Investigated a roadside motel's \"haunted\" brass desk lamp that reportedly hummed at night and made guests weep. Turns out the wiring was arcing against a copper pipe, releasing low-level carbon monoxide. You fixed the hazard and shared quiet diner coffee afterward.",
+        effect: "+1 to one non-Delta Green Bond and +3% Search."
+      },
+      {
+        id: 3,
+        name: "YELLOW QUACK",
+        duration: "4 Days",
+        days: 4,
+        location: "New Jersey",
+        category: "Purely Positive",
+        tone: "positive",
+        description: "Retrieved a rogue rubber duck that kept teleporting out of its containment locker into nearby storm drains whenever it rained. You corralled it with a fishing net without incident-and found a sense of absurd relief in how simple the job was.",
+        effect: "+3% Athletics (or Stealth) and +1 SAN."
+      },
+      {
+        id: 4,
+        name: "PAPER TRAIL",
+        duration: "3 Days",
+        days: 3,
+        location: "Boston",
+        category: "Purely Positive",
+        tone: "positive",
+        description: "Re-cataloged a warehouse of seized 1960s rotary telephones that occasionally rang with disconnected numbers. Routine, quiet paperwork that left your procedural instincts sharp.",
+        effect: "+3% Bureaucracy and +2% History."
+      },
+      {
+        id: 5,
+        name: "QUIET ROOM",
+        duration: "3 Days",
+        days: 3,
+        location: "Virginia",
+        category: "Purely Positive",
+        tone: "positive",
+        description: "Pulled protective detail for a retired case officer during a sensitive medical transfer. Quiet nights, clean handoff, and enough downtime to catch up on sleep and call home.",
+        effect: "+1 to one non-Delta Green Bond and +3% HUMINT (or Alertness)."
+      },
+      {
+        id: 6,
+        name: "DEAD LETTER",
+        duration: "2 Days",
+        days: 2,
+        location: "Philadelphia",
+        category: "Purely Positive",
+        tone: "positive",
+        description: "Established and verified three emergency physical dead drops across transit hubs for future cells. Textbook tradecraft, zero heat.",
+        effect: "+3% Stealth (or Criminology) and +1 SAN."
+      },
+      {
+        id: 7,
+        name: "DEAD CHANNEL",
+        duration: "5 Days",
+        days: 5,
+        location: "Pennsylvania",
+        category: "Purely Negative",
+        tone: "negative",
+        description: "Called in for a routine \"pirate cable\" complaint at an apartment complex. Every television in the building was broadcasting a static-filled hallway from inside a mirror. You smashed the junction box, but the image stuck behind your eyelids for days.",
+        effect: "-2 SAN."
+      },
+      {
+        id: 8,
+        name: "LATE SHIFT",
+        duration: "2 Days",
+        days: 2,
+        location: "Chicago",
+        category: "Purely Negative",
+        tone: "negative",
+        description: "A containment fridge housing a jar of lukewarm, endlessly boiling tap water lost power during a storm. You babysat a backup generator all weekend, missing a major family milestone with zero explanation.",
+        effect: "-1 to one non-Delta Green Bond."
+      },
+      {
+        id: 9,
+        name: "STUCK KEY",
+        duration: "3 Days",
+        days: 3,
+        location: "Baltimore",
+        category: "Purely Negative",
+        tone: "negative",
+        description: "Sent to check a routine insurance-fraud arson at a pawn shop. In the ashes sat an untouched IBM Selectric typewriter clacking out your own home addresses in real time. You bagged it in lead foil, nerves thoroughly frayed.",
+        effect: "-1 SAN and -1 starting WP"
+      },
+      {
+        id: 10,
+        name: "COLD COIL",
+        duration: "4 Days",
+        days: 4,
+        location: "Virginia",
+        category: "Purely Negative",
+        tone: "negative",
+        description: "Stood 12-hour shifts guarding a hallway vending machine that dispensed warm cans of unlabeled soda, each one faintly beating like a pulse. Sleep deprivation and dread lingered long after relief arrived.",
+        effect: "-2 SAN."
+      },
+      {
+        id: 11,
+        name: "WET CONCRETE",
+        duration: "4 Days",
+        days: 4,
+        location: "Detroit",
+        category: "Purely Negative",
+        tone: "negative",
+        description: "Spent four days in freezing rain dredging a flooded warehouse basement for an informant's missing lockbox. Found only waterlogged ledger scraps and a persistent chest cold.",
+        effect: "-1 starting HP and -1 starting WP."
+      },
+      {
+        id: 12,
+        name: "NO COMMENT",
+        duration: "3 Days",
+        days: 3,
+        location: "D.C.",
+        category: "Purely Negative",
+        tone: "negative",
+        description: "Burned forty-eight hours shredding, scrubbing, and falsifying customs receipts after a careless local asset drew press attention. Exhausting, thankless work that cost you a promised weekend at home.",
+        effect: "-1 to one non-Delta Green Bond."
+      },
+      {
+        id: 13,
+        name: "GLASS GARDEN",
+        duration: "4 Days",
+        days: 4,
+        location: "Georgia",
+        category: "Positive & Negative",
+        tone: "mixed",
+        description: "Securing a missing botanist's \"illegal orchid\" greenhouse revealed a fluorescent desk lamp forcing plants to grow toward human voices. You salvaged the notes, then incinerated the roots.",
+        effect: "+4% Science (or Forensics) | -2 SAN."
+      },
+      {
+        id: 14,
+        name: "RED DIAL",
+        duration: "6 Days",
+        days: 6,
+        location: "Ohio",
+        category: "Positive & Negative",
+        tone: "mixed",
+        description: "Chased a stolen armored van rumored to be carrying an \"impossible\" thermostat that froze people solid. It was just a standard liquid-nitrogen heist by desperate thieves. Sharp pursuit work, though the week off-grid wrecked your alibi at home.",
+        effect: "+4% Drive (or Firearms) | -1 to one non-Delta Green Bond."
+      },
+      {
+        id: 15,
+        name: "HEAVY WATER",
+        duration: "2 Days",
+        days: 2,
+        location: "New York",
+        category: "Positive & Negative",
+        tone: "mixed",
+        description: "Hauled a decommissioned cast-iron radiator, which weighed three tons despite being hollow, onto a flatbed before morning commuters noticed. Your backs are still aching, and the metal whispered when it scraped the asphalt.",
+        effect: "+1 STR (or CON) | -1 SAN and -1 starting HP"
+      },
+      {
+        id: 16,
+        name: "TAPE LOOP",
+        duration: "3 Days",
+        days: 3,
+        location: "Arlington",
+        category: "Positive & Negative",
+        tone: "mixed",
+        description: "Reviewed a \"routine\" shoplifting VHS tape from a hardware store. On playback, the background shoppers all stopped and stared directly into the lens for forty minutes straight. You isolated the anomaly's frequency, at the cost of a week-long migraine.",
+        effect: "+3% SIGINT (or Computer Science) | -1 starting WP"
+      },
+      {
+        id: 17,
+        name: "NIGHT WATCH",
+        duration: "5 Days",
+        days: 5,
+        location: "Baltimore",
+        category: "Positive & Negative",
+        tone: "mixed",
+        description: "Ran a five-day unmarked-van stakeout on a suspected arms broker's rowhouse. You mapped his entire network cleanly, though living on cold coffee and missing calls home took a toll.",
+        effect: "+4% Alertness (or SIGINT) | -1 to one non-Delta Green Bond."
+      },
+      {
+        id: 18,
+        name: "CLEAN SWEEP",
+        duration: "2 Days",
+        days: 2,
+        location: "Norfolk",
+        category: "Positive & Negative",
+        tone: "mixed",
+        description: "Scrubbed a compromised safehouse after a local burglary before municipal police could dust for prints. Fast, physical work that sharpened your forensics instincts, but left a pulled shoulder.",
+        effect: "+4% Forensics (or Search) | -1 starting HP"
+      },
+      {
+        id: 19,
+        name: "BLUE RUBBER",
+        duration: "5 Days",
+        days: 5,
+        location: "Atlantic City",
+        category: "Mundane & Grounded",
+        tone: "none",
+        description: "Tracked reports of a \"cursed\" casino slot machine that whispered winners' names. Turned out to be a rigged speaker and an inside-job card-counting ring. Handed them to gaming authorities and went home.",
+        effect: "None."
+      },
+      {
+        id: 20,
+        name: "THERMOSTAT 72",
+        duration: "1 Day",
+        days: 1,
+        location: "West Virginia",
+        category: "Mundane & Grounded",
+        tone: "none",
+        description: "Scrambled at 3:00 A.M. over a town hall clocktower ringing thirteen times and \"bending time.\" A raccoon was wedged in the chime gear.",
+        effect: "None."
+      },
+      {
+        id: 21,
+        name: "QUIET LAMP",
+        duration: "2 Days",
+        days: 2,
+        location: "Maine",
+        category: "Mundane & Grounded",
+        tone: "none",
+        description: "Sat in a rainy motel room for forty-eight hours watching an ordinary-looking gooseneck lamp to see if it turned itself back on after being unplugged. It never did. You ate stale donuts and argued about baseball.",
+        effect: "None."
+      },
+      {
+        id: 22,
+        name: "LOST & FOUND",
+        duration: "3 Days",
+        days: 3,
+        location: "D.C.",
+        category: "Mundane & Grounded",
+        tone: "none",
+        description: "Intercepted a suspiciously humming FedEx crate marked for a senator's office, fearing an Altered Item. Inside was an illegal shipment of vibrating novelty massage chairs.",
+        effect: "None."
+      },
+      {
+        id: 23,
+        name: "GRAY SEDAN",
+        duration: "3 Days",
+        days: 3,
+        location: "North Carolina",
+        category: "Mundane & Grounded",
+        tone: "none",
+        description: "Tailed a suspected courier across three counties on a tip about leaked classified specs. Turned out to be a mid-level bank manager cheating on his spouse. You logged the mileage and drove back.",
+        effect: "None."
+      },
+      {
+        id: 24,
+        name: "LOCKBOX 14",
+        duration: "2 Days",
+        days: 2,
+        location: "Pittsburgh",
+        category: "Mundane & Grounded",
+        tone: "none",
+        description: "Inspected a long-forgotten Green Box storage unit to verify inventory. Everything inside was dry, dusty, and completely ordinary-spare tires, 1989 MREs, and a box of blank passports.",
+        effect: "None."
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. TACTICAL ANALOG SOUND SYNTHESIZER (WEB AUDIO API)
+     * =========================================================================
+     */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function getContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      function playCardFlip() {
+        if (!enabled) return;
+        try {
+          const audio = getContext();
+          if (!audio) return;
+          const now = audio.currentTime;
+
+          // Crisp cardstock snap + stamp thud
+          const bufferSize = audio.sampleRate * 0.08;
+          const noiseBuffer = audio.createBuffer(1, bufferSize, audio.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+          }
+
+          const noise = audio.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const filter = audio.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, now);
+          filter.Q.setValueAtTime(1.8, now);
+
+          const gain = audio.createGain();
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audio.destination);
+          noise.start(now);
+
+          // Low mechanical stamp thud
+          const osc = audio.createOscillator();
+          const oscGain = audio.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(135, now + 0.04);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+          oscGain.gain.setValueAtTime(0.28, now + 0.04);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+          osc.connect(oscGain);
+          oscGain.connect(audio.destination);
+          osc.start(now + 0.04);
+          osc.stop(now + 0.18);
+        } catch (e) { /* Ignore audio errors if blocked */ }
+      }
+
+      function playClick() {
+        if (!enabled) return;
+        try {
+          const audio = getContext();
+          if (!audio) return;
+          const now = audio.currentTime;
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(780, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.03);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } catch (e) {}
+      }
+
+      function playDeclassifyChord() {
+        if (!enabled) return;
+        try {
+          const audio = getContext();
+          if (!audio) return;
+          const now = audio.currentTime;
+          [220, 277.18, 329.63].forEach((freq, idx) => {
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45 + idx * 0.05);
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            osc.start(now + idx * 0.05);
+            osc.stop(now + 0.5 + idx * 0.05);
+          });
+        } catch (e) {}
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) playClick();
+          return enabled;
+        },
+        isEnabled: () => enabled,
+        playCardFlip,
+        playClick,
+        playDeclassifyChord
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * 3. APPLICATION STATE & FISHER-YATES SHUFFLE
+     * =========================================================================
+     */
+    const MAX_POINTS = 5;
+
+    const state = {
+      players: {
+        1: { id: 1, name: "AGENT 1", points: MAX_POINTS, claimedCodes: [] },
+        2: { id: 2, name: "AGENT 2", points: MAX_POINTS, claimedCodes: [] }
+      },
+      activeTurn: 1, // 1 or 2
+      slots: [], // Array of 24 { code: 'OP01', op: Object, flipped: boolean, owner: null | 1 | 2 | 'DECLASSIFIED' }
+      declassifiedRemaining: false,
+      crtEnabled: true,
+      debriefAutoShown: false
+    };
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function initGame(showToastMsg = false) {
+      const shuffledOps = shuffleArray(OPERATIONS_DATA);
+      state.slots = shuffledOps.map((op, index) => {
+        const num = String(index + 1).padStart(2, '0');
+        return {
+          code: `OP${num}`,
+          op,
+          flipped: false,
+          owner: null
+        };
+      });
+
+      state.players[1].points = MAX_POINTS;
+      state.players[1].claimedCodes = [];
+      state.players[2].points = MAX_POINTS;
+      state.players[2].claimedCodes = [];
+      state.activeTurn = 1;
+      state.declassifiedRemaining = false;
+      state.debriefAutoShown = false;
+
+      renderAll();
+      if (showToastMsg) {
+        showToast("NEW DEPLOYMENT INITIALIZED — 24 OPERATIONS SHUFFLED.");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. EFFECT STYLING & PARSING HELPERS
+     * =========================================================================
+     */
+    function getEffectBoxClasses(tone) {
+      switch (tone) {
+        case 'positive':
+          return {
+            box: 'bg-[#d1fae5] text-[#065f46] border-[#059669]',
+            label: 'POSITIVE OUTCOME'
+          };
+        case 'negative':
+          return {
+            box: 'bg-[#fee2e2] text-[#991b1b] border-[#dc2626]',
+            label: 'NEGATIVE OUTCOME'
+          };
+        case 'mixed':
+          return {
+            box: 'bg-[#fef3c7] text-[#78350f] border-[#d97706]',
+            label: 'MIXED OUTCOME'
+          };
+        default:
+          return {
+            box: 'bg-[#e5e7eb] text-[#1f2937] border-[#6b7280]',
+            label: 'MUNDANE / NO EFFECT'
+          };
+      }
+    }
+
+    function isGameComplete() {
+      return state.players[1].points === 0 && state.players[2].points === 0;
+    }
+
+    function getPlayerSlots(playerId) {
+      return state.players[playerId].claimedCodes.map(code =>
+        state.slots.find(s => s.code === code)
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 5. CORE GAMEPLAY INTERACTIONS
+     * =========================================================================
+     */
+    function handleCardClick(code) {
+      const slot = state.slots.find(s => s.code === code);
+      if (!slot) return;
+
+      // If already flipped, open large Case File Inspection Modal
+      if (slot.flipped) {
+        SoundFX.playClick();
+        openInspectModal(slot);
+        return;
+      }
+
+      // If game complete (all 10 points spent), block further normal picks
+      if (isGameComplete()) {
+        showToast("ALL 10 DEPLOYMENT POINTS SPENT. USE DECLASSIFY BUTTON TO VIEW REMAINING FILES.");
+        return;
+      }
+
+      const currentPlayer = state.players[state.activeTurn];
+      if (currentPlayer.points <= 0) return;
+
+      // Claim the operation
+      slot.flipped = true;
+      slot.owner = currentPlayer.id;
+      currentPlayer.points -= 1;
+      currentPlayer.claimedCodes.push(slot.code);
+
+      SoundFX.playCardFlip();
+
+      // Switch turns to the other player if they have points left
+      const otherId = state.activeTurn === 1 ? 2 : 1;
+      if (state.players[otherId].points > 0) {
+        state.activeTurn = otherId;
+      } else if (currentPlayer.points > 0) {
+        state.activeTurn = currentPlayer.id;
+      }
+
+      renderAll();
+
+      // Check if all 10 cards have now been selected
+      if (isGameComplete() && !state.debriefAutoShown) {
+        state.debriefAutoShown = true;
+        setTimeout(() => {
+          SoundFX.playDeclassifyChord();
+          openDebriefModal();
+        }, 750);
+      }
+    }
+
+    function declassifyRemainingCards() {
+      let revealedCount = 0;
+      state.slots.forEach(slot => {
+        if (!slot.flipped) {
+          slot.flipped = true;
+          slot.owner = 'DECLASSIFIED';
+          revealedCount++;
+        }
+      });
+      state.declassifiedRemaining = true;
+      SoundFX.playDeclassifyChord();
+      renderAll();
+      showToast(`DECLASSIFIED ${revealedCount} REMAINING CASE FILES.`);
+    }
+
+    /**
+     * =========================================================================
+     * 6. RENDERING ENGINE
+     * =========================================================================
+     */
+    function renderAll() {
+      renderTurnBanner();
+      renderPlayerConsoles();
+      renderCardsGrid();
+      renderLedgers();
+    }
+
+    function renderTurnBanner() {
+      const banner = document.getElementById('turnBanner');
+      const beacon = document.getElementById('turnBeacon');
+      const headline = document.getElementById('turnHeadline');
+      const remainingCounter = document.getElementById('remainingCounter');
+      const postGameBanner = document.getElementById('postGameBanner');
+      const btnOpenDebriefTop = document.getElementById('btnOpenDebriefTop');
+
+      const totalAssigned = state.players[1].claimedCodes.length + state.players[2].claimedCodes.length;
+      const unopenedCount = state.slots.filter(s => !s.flipped).length;
+
+      remainingCounter.innerHTML = `ASSIGNED: <strong class="text-white">${totalAssigned} / 10</strong> &nbsp;|&nbsp; UNOPENED: <strong class="text-white">${unopenedCount}</strong>`;
+
+      if (isGameComplete()) {
+        banner.className = "rounded border-2 border-emerald-500 bg-concrete-850 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg";
+        beacon.className = "w-3.5 h-3.5 rounded-full bg-emerald-400 shrink-0";
+        headline.className = "font-display font-bold text-base sm:text-lg tracking-wide uppercase text-emerald-400";
+        headline.textContent = "DEPLOYMENT PHASE COMPLETE — 10 OF 10 OPERATIONS ASSIGNED";
+        postGameBanner.classList.remove('hidden');
+        btnOpenDebriefTop.classList.remove('hidden');
+      } else {
+        postGameBanner.classList.add('hidden');
+        btnOpenDebriefTop.classList.add('hidden');
+
+        const activeP = state.players[state.activeTurn];
+        const isP1 = activeP.id === 1;
+
+        banner.className = `rounded border-2 ${isP1 ? 'border-amber-500' : 'border-sky-400'} bg-concrete-850 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg transition-colors duration-300`;
+        beacon.className = `w-3.5 h-3.5 rounded-full ${isP1 ? 'bg-amber-400' : 'bg-sky-400'} turn-pulse shrink-0`;
+        headline.className = `font-display font-bold text-base sm:text-lg tracking-wide uppercase ${isP1 ? 'text-amber-400' : 'text-sky-400'}`;
+        headline.textContent = `ACTIVE TURN: ${activeP.name} — SELECT AN OPERATION (1 PT)`;
+      }
+    }
+
+    function renderPlayerConsoles() {
+      const complete = isGameComplete();
+
+      [1, 2].forEach(pid => {
+        const player = state.players[pid];
+        const isP1 = pid === 1;
+        const isActive = !complete && state.activeTurn === pid;
+
+        const panel = document.getElementById(`player${pid}Panel`);
+        const pointsText = document.getElementById(`p${pid}PointsText`);
+        const pipsContainer = document.getElementById(`p${pid}Pips`);
+        const opCount = document.getElementById(`p${pid}OpCount`);
+        const daysTotal = document.getElementById(`p${pid}DaysTotal`);
+        const turnBadge = document.getElementById(`p${pid}TurnBadge`);
+        const chipsContainer = document.getElementById(`p${pid}ClaimedChips`);
+
+        // Panel active highlight
+        if (isActive) {
+          panel.className = `rounded border-2 ${isP1 ? 'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.16)]' : 'border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.16)]'} bg-concrete-850 p-4 transition-all duration-300`;
+          turnBadge.className = `px-2 py-0.5 rounded ${isP1 ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-sky-400/20 border-sky-400 text-sky-300'} border text-[10px] font-bold uppercase`;
+          turnBadge.textContent = "▶ ACTIVE TURN";
+        } else {
+          panel.className = "rounded border-2 border-concrete-700 bg-concrete-850 p-4 transition-all duration-300 opacity-85";
+          turnBadge.className = "px-2 py-0.5 rounded bg-concrete-900 border border-concrete-700 text-neutral-500 text-[10px] font-bold uppercase";
+          turnBadge.textContent = player.points === 0 ? "DEPLOYED (0 PTS)" : "STANDBY";
+        }
+
+        pointsText.textContent = `${player.points} / ${MAX_POINTS} PTS`;
+
+        // Render 5 LED Pips
+        pipsContainer.innerHTML = '';
+        for (let i = 0; i < MAX_POINTS; i++) {
+          const filled = i < player.points;
+          const pip = document.createElement('span');
+          pip.className = filled
+            ? `w-3.5 h-3.5 rounded-sm border ${isP1 ? 'bg-amber-400 border-amber-200 shadow-[0_0_6px_rgba(251,191,36,0.7)]' : 'bg-sky-400 border-sky-200 shadow-[0_0_6px_rgba(56,189,248,0.7)]'}`
+            : 'w-3.5 h-3.5 rounded-sm border border-concrete-600 bg-concrete-950';
+          pipsContainer.appendChild(pip);
+        }
+
+        const claimedSlots = getPlayerSlots(pid);
+        const totalDays = claimedSlots.reduce((sum, s) => sum + s.op.days, 0);
+        opCount.textContent = `${claimedSlots.length} / ${MAX_POINTS}`;
+        daysTotal.textContent = `${totalDays} ${totalDays === 1 ? 'DAY' : 'DAYS'}`;
+
+        // Render claimed mini-chips
+        if (claimedSlots.length === 0) {
+          chipsContainer.innerHTML = `<span class="text-[11px] text-neutral-500 italic">${isActive ? 'Select a sealed file from the board below.' : 'Awaiting deployment assignment.'}</span>`;
+        } else {
+          chipsContainer.innerHTML = claimedSlots.map(s => `
+            <button type="button" onclick="openInspectModalByCode('${s.code}')"
+              class="px-2 py-1 rounded text-[11px] font-mono font-semibold border transition flex items-center gap-1.5 ${
+                isP1
+                  ? 'bg-amber-500/15 border-amber-500/60 text-amber-200 hover:bg-amber-500/30'
+                  : 'bg-sky-400/15 border-sky-400/60 text-sky-200 hover:bg-sky-400/30'
+              }" title="Inspect ${s.code}: ${s.op.name}">
+              <span class="font-bold">${s.code}</span>
+              <span class="opacity-75">&bull;</span>
+              <span class="truncate max-w-[120px]">${s.op.name}</span>
+            </button>
+          `).join('');
+        }
+      });
+    }
+
+    function renderCardsGrid() {
+      const grid = document.getElementById('cardsGrid');
+      const complete = isGameComplete();
+
+      grid.innerHTML = state.slots.map(slot => {
+        const { code, op, flipped, owner } = slot;
+        const effectStyle = getEffectBoxClasses(op.tone);
+
+        // Owner stamp badge for flipped back
+        let ownerBadgeHtml = '';
+        if (owner === 1) {
+          ownerBadgeHtml = `<span class="px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-amber-500 text-black border border-black truncate max-w-[115px]">${escapeHtml(state.players[1].name)}</span>`;
+        } else if (owner === 2) {
+          ownerBadgeHtml = `<span class="px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-sky-400 text-black border border-black truncate max-w-[115px]">${escapeHtml(state.players[2].name)}</span>`;
+        } else if (owner === 'DECLASSIFIED') {
+          ownerBadgeHtml = `<span class="px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-neutral-800 text-neutral-200 border border-black">UNASSIGNED</span>`;
+        }
+
+        const lockedClass = (!flipped && complete) ? 'is-locked opacity-60 cursor-not-allowed' : 'cursor-pointer';
+        const flippedClass = flipped ? 'is-flipped' : '';
+
+        return `
+          <div class="card-scene h-full select-none ${flippedClass} ${lockedClass}"
+               onclick="handleCardClick('${code}')"
+               role="button"
+               tabindex="0"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleCardClick('${code}');}"
+               aria-label="${flipped ? `${code}: ${op.name}, ${op.location}. Click to inspect dossier.` : `Sealed operation ${code}, Location ${op.location}. Click to select.`}">
+            <div class="card-inner">
+
+              <!-- =========================================================
+                   UNFLIPPED FRONT: STRICTLY ONLY OP## CODE AND LOCATION!
+                   ========================================================= -->
+              <div class="card-face card-front p-5 flex flex-col justify-between">
+                <!-- Top Row: Code & Delta Green Triangle -->
+                <div class="flex items-start justify-between border-b border-concrete-700 pb-3.5">
+                  <div>
+                    <span class="block text-[11px] font-mono tracking-[0.22em] text-neutral-400 uppercase">
+                      FILE DESIGNATION
+                    </span>
+                    <span class="font-display font-bold text-4xl sm:text-5xl tracking-wider text-[#f8fafc] leading-none mt-1 block">
+                      ${code}
+                    </span>
+                  </div>
+                  <div class="w-9 h-9 rounded border border-concrete-600 bg-concrete-900 flex items-center justify-center text-emerald-400 shrink-0" aria-hidden="true">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polygon points="12 3 22 20 2 20" />
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Center Minimalist Classified Stamp -->
+                <div class="my-auto py-4 flex flex-col items-center justify-center text-center">
+                  <div class="border border-concrete-600 px-3.5 py-1.5 rounded text-xs font-mono tracking-[0.25em] text-neutral-400 uppercase">
+                    SEALED DOSSIER
+                  </div>
+                </div>
+
+                <!-- Bottom High-Contrast Location Plate -->
+                <div class="bg-[#f4f1ea] text-[#0f1113] rounded px-3.5 py-3 border-2 border-neutral-400 shadow-inner">
+                  <span class="block text-[10px] font-mono font-bold tracking-[0.22em] text-neutral-600 uppercase">
+                    THEATER / LOCATION
+                  </span>
+                  <span class="font-display font-bold text-lg sm:text-xl tracking-wider uppercase text-[#0f1113] block truncate">
+                    ${escapeHtml(op.location)}
+                  </span>
+                </div>
+              </div>
+
+              <!-- =========================================================
+                   FLIPPED BACK: ARCHIVAL PAPER DOSSIER WITH LARGE READABLE COPY
+                   ========================================================= -->
+              <div class="card-face card-back p-5 flex flex-col justify-between">
+                <!-- Header Metadata & Operation Title -->
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111315] pb-2.5">
+                    <div class="flex items-center gap-2 font-mono text-[0.88rem] font-semibold text-[#2b3036]">
+                      <span class="bg-[#111315] text-[#f4f1ea] px-2 py-0.5 rounded font-bold tracking-wider">${code}</span>
+                      <span class="uppercase">${escapeHtml(op.location)}</span>
+                      <span>&bull;</span>
+                      <span>${escapeHtml(op.duration)}</span>
+                    </div>
+                    ${ownerBadgeHtml}
+                  </div>
+
+                  <!-- Large Condensed Geometric Operation Title -->
+                  <h3 class="mt-3 font-condensed font-bold text-[1.28rem] uppercase tracking-wide text-[#0c0e10] leading-snug">
+                    ${escapeHtml(op.name)}
+                  </h3>
+
+                  <!-- High-Legibility Narrative Copy Text (16.5px / 1.03rem) -->
+                  <p class="mt-2.5 font-sans text-[1.03rem] leading-[1.52] text-[#14171a] font-normal">
+                    ${escapeHtml(op.description)}
+                  </p>
+                </div>
+
+                <!-- Distinct High-Contrast Effect / Outcome Box (15.5px / 0.97rem) -->
+                <div class="mt-4 pt-1">
+                  <div class="rounded border-2 px-3.5 py-2.5 ${effectStyle.box}">
+                    <div class="text-[0.72rem] font-mono font-bold uppercase tracking-wider opacity-85">
+                      ${effectStyle.label}
+                    </div>
+                    <div class="font-mono text-[0.97rem] font-bold leading-snug mt-0.5">
+                      ${escapeHtml(op.effect)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLedgers() {
+      [1, 2].forEach(pid => {
+        const player = state.players[pid];
+        const isP1 = pid === 1;
+        const slots = getPlayerSlots(pid);
+        const totalDays = slots.reduce((acc, s) => acc + s.op.days, 0);
+
+        const titleEl = document.getElementById(`ledgerP${pid}Title`);
+        const statsEl = document.getElementById(`ledgerP${pid}Stats`);
+        const bodyEl = document.getElementById(`ledgerP${pid}Body`);
+
+        titleEl.textContent = `${player.name} — DEPLOYMENT LOG`;
+        statsEl.textContent = `${slots.length} OPS | ${totalDays} ${totalDays === 1 ? 'DAY' : 'DAYS'}`;
+
+        if (slots.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="text-xs font-mono text-neutral-500 py-8 text-center border border-dashed border-concrete-700 rounded">
+              NO OPERATIONS LOGGED FOR ${escapeHtml(player.name)} YET.
+            </div>
+          `;
+          return;
+        }
+
+        bodyEl.innerHTML = slots.map((s, idx) => {
+          const eff = getEffectBoxClasses(s.op.tone);
+          return `
+            <div onclick="openInspectModalByCode('${s.code}')"
+              class="cursor-pointer rounded bg-archival-paper text-archival-ink border-2 border-concrete-950 p-3.5 hover:border-amber-400 transition shadow">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-400 pb-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded ${isP1 ? 'bg-amber-500 text-black' : 'bg-sky-400 text-black'}">
+                    #${idx + 1} &bull; ${s.code}
+                  </span>
+                  <span class="font-display font-bold text-sm uppercase text-concrete-950">
+                    ${escapeHtml(s.op.name)}
+                  </span>
+                </div>
+                <span class="font-mono text-[11px] font-semibold text-neutral-700">
+                  ${escapeHtml(s.op.location.toUpperCase())} &bull; ${escapeHtml(s.op.duration)}
+                </span>
+              </div>
+              <p class="mt-2 font-typewriter text-xs leading-relaxed text-neutral-900">
+                ${escapeHtml(s.op.description)}
+              </p>
+              <div class="mt-2.5 rounded border px-2.5 py-1.5 text-xs font-mono font-bold ${eff.box}">
+                EFFECT: ${escapeHtml(s.op.effect)}
+              </div>
+            </div>
+          `;
+        }).join('');
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 7. MODALS: CASE INSPECTION & END-OF-DEPLOYMENT DEBRIEFING
+     * =========================================================================
+     */
+    function openInspectModalByCode(code) {
+      const slot = state.slots.find(s => s.code === code);
+      if (slot && slot.flipped) {
+        openInspectModal(slot);
+      }
+    }
+
+    function openInspectModal(slot) {
+      const modal = document.getElementById('inspectModal');
+      const content = document.getElementById('inspectModalContent');
+      const { code, op, owner } = slot;
+      const eff = getEffectBoxClasses(op.tone);
+
+      let ownerLabel = 'UNASSIGNED / DECLASSIFIED';
+      let ownerBadgeClass = 'text-neutral-700 border-neutral-700';
+      if (owner === 1) {
+        ownerLabel = `ASSIGNED TO: ${state.players[1].name}`;
+        ownerBadgeClass = 'text-amber-800 border-amber-700 bg-amber-200/70';
+      } else if (owner === 2) {
+        ownerLabel = `ASSIGNED TO: ${state.players[2].name}`;
+        ownerBadgeClass = 'text-sky-900 border-sky-700 bg-sky-200/70';
+      }
+
+      content.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-concrete-950 pb-4">
+          <div>
+            <div class="flex items-center gap-2 font-mono text-xs font-bold text-neutral-600 uppercase">
+              <span class="bg-concrete-950 text-archival-paper px-2 py-0.5 rounded">${code}</span>
+              <span>LOCATION: ${escapeHtml(op.location.toUpperCase())}</span>
+              <span>&bull;</span>
+              <span>DURATION: ${escapeHtml(op.duration.toUpperCase())}</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl uppercase tracking-tight text-concrete-950 mt-2">
+              ${escapeHtml(op.name)}
+            </h2>
+          </div>
+          <div class="dossier-stamp text-xs ${ownerBadgeClass}">
+            ${escapeHtml(ownerLabel)}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-mono font-bold uppercase tracking-widest text-neutral-600">
+            AFTER-ACTION NARRATIVE SUMMARY
+          </div>
+          <p class="font-typewriter text-base sm:text-lg leading-relaxed text-[#111315] bg-archival-edge/60 p-4 rounded border border-neutral-400">
+            ${escapeHtml(op.description)}
+          </p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-mono font-bold uppercase tracking-widest text-neutral-600">
+            MECHANICAL &amp; PSYCHOLOGICAL OUTCOME (${escapeHtml(op.category.toUpperCase())})
+          </div>
+          <div class="rounded border-2 p-4 ${eff.box}">
+            <div class="font-mono text-sm sm:text-base font-bold">
+              ${escapeHtml(op.effect)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function openDebriefModal() {
+      const modal = document.getElementById('debriefModal');
+      const body = document.getElementById('debriefModalBody');
+
+      const sectionsHtml = [1, 2].map(pid => {
+        const player = state.players[pid];
+        const isP1 = pid === 1;
+        const slots = getPlayerSlots(pid);
+        const totalDays = slots.reduce((sum, s) => sum + s.op.days, 0);
+
+        const opsList = slots.length === 0
+          ? `<div class="text-xs font-mono text-neutral-500">No operations selected.</div>`
+          : slots.map((s, idx) => {
+              const eff = getEffectBoxClasses(s.op.tone);
+              return `
+                <div class="rounded bg-archival-paper text-archival-ink p-3 border border-concrete-950">
+                  <div class="flex flex-wrap items-center justify-between gap-1 font-mono text-xs font-bold">
+                    <span>${idx + 1}. [${s.code}] ${escapeHtml(s.op.name)}</span>
+                    <span class="text-neutral-700">${escapeHtml(s.op.location)} (${escapeHtml(s.op.duration)})</span>
+                  </div>
+                  <div class="mt-1.5 rounded border px-2 py-1 text-xs font-mono font-bold ${eff.box}">
+                    ${escapeHtml(s.op.effect)}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="rounded border-2 ${isP1 ? 'border-amber-500' : 'border-sky-400'} bg-concrete-850 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-concrete-700 pb-2.5">
+              <h4 class="font-display font-bold text-base uppercase tracking-wider ${isP1 ? 'text-amber-400' : 'text-sky-400'}">
+                ${escapeHtml(player.name)}
+              </h4>
+              <span class="font-mono text-xs font-bold bg-concrete-950 px-2.5 py-1 rounded border border-concrete-700">
+                ${slots.length} OPS &bull; TOTAL DEPLOYED: ${totalDays} ${totalDays === 1 ? 'DAY' : 'DAYS'}
+              </span>
+            </div>
+            <div class="space-y-2.5">
+              ${opsList}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${sectionsHtml}
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 8. CLIPBOARD EXPORT (VTT / DISCORD REPORT)
+     * =========================================================================
+     */
+    function buildAfterActionReportText() {
+      const lines = [
+        "TOP SECRET // ORCON // DELTA GREEN JOINT DEPLOYMENT REPORT",
+        "=========================================================="
+      ];
+
+      [1, 2].forEach(pid => {
+        const player = state.players[pid];
+        const slots = getPlayerSlots(pid);
+        const totalDays = slots.reduce((sum, s) => sum + s.op.days, 0);
+
+        lines.push("");
+        lines.push(`AGENT: ${player.name} (${slots.length}/5 Ops | Total Field Time: ${totalDays} Days)`);
+        lines.push("----------------------------------------------------------");
+
+        if (slots.length === 0) {
+          lines.push("  (No operations claimed)");
+        } else {
+          slots.forEach((s, idx) => {
+            lines.push(`  ${idx + 1}. [${s.code}] ${s.op.name} — ${s.op.location} (${s.op.duration})`);
+            lines.push(`     Summary: ${s.op.description}`);
+            lines.push(`     Effect:  ${s.op.effect}`);
+          });
+        }
+      });
+
+      lines.push("");
+      lines.push("==========================================================");
+      return lines.join("\n");
+    }
+
+    function copyReportToClipboard() {
+      const text = buildAfterActionReportText();
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        SoundFX.playClick();
+        showToast("AFTER-ACTION REPORT COPIED TO CLIPBOARD.");
+      } catch (err) {
+        showToast("UNABLE TO COPY AUTOMATICALLY. PLEASE COPY MANUALLY.");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * =========================================================================
+     * 9. UTILITIES & EVENT LISTENERS
+     * =========================================================================
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Initialize shuffled 24-card board
+      initGame(false);
+
+      // Editable Agent Callsigns
+      const p1Input = document.getElementById('p1NameInput');
+      const p2Input = document.getElementById('p2NameInput');
+
+      p1Input.addEventListener('input', (e) => {
+        state.players[1].name = e.target.value.trim().toUpperCase() || "AGENT 1";
+        renderTurnBanner();
+        renderCardsGrid();
+        renderLedgers();
+      });
+
+      p2Input.addEventListener('input', (e) => {
+        state.players[2].name = e.target.value.trim().toUpperCase() || "AGENT 2";
+        renderTurnBanner();
+        renderCardsGrid();
+        renderLedgers();
+      });
+
+      // CRT Toggle
+      document.getElementById('btnToggleCrt').addEventListener('click', () => {
+        state.crtEnabled = !state.crtEnabled;
+        const overlay = document.getElementById('crtOverlay');
+        const label = document.getElementById('crtLabel');
+        const dot = document.getElementById('crtDot');
+        if (state.crtEnabled) {
+          overlay.classList.remove('crt-hidden');
+          label.textContent = "ON";
+          dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        } else {
+          overlay.classList.add('crt-hidden');
+          label.textContent = "OFF";
+          dot.className = "w-2 h-2 rounded-full bg-neutral-600";
+        }
+        SoundFX.playClick();
+      });
+
+      // Audio Toggle
+      document.getElementById('btnToggleAudio').addEventListener('click', () => {
+        const isOn = SoundFX.toggle();
+        const label = document.getElementById('audioLabel');
+        const dot = document.getElementById('audioDot');
+        label.textContent = isOn ? "ON" : "MUTED";
+        dot.className = isOn ? "w-2 h-2 rounded-full bg-emerald-400" : "w-2 h-2 rounded-full bg-neutral-600";
+      });
+
+      // Protocol Modal Controls
+      const protocolModal = document.getElementById('protocolModal');
+      document.getElementById('btnHowToPlay').addEventListener('click', () => {
+        SoundFX.playClick();
+        protocolModal.classList.remove('hidden');
+      });
+      document.getElementById('closeProtocolModal').addEventListener('click', () => {
+        protocolModal.classList.add('hidden');
+      });
+
+      // Inspect Modal Controls
+      const inspectModal = document.getElementById('inspectModal');
+      document.getElementById('closeInspectModal').addEventListener('click', () => {
+        inspectModal.classList.add('hidden');
+      });
+
+      // Debrief Modal Controls
+      const debriefModal = document.getElementById('debriefModal');
+      document.getElementById('closeDebriefModal').addEventListener('click', () => {
+        debriefModal.classList.add('hidden');
+      });
+      document.getElementById('btnViewDebrief').addEventListener('click', () => {
+        SoundFX.playClick();
+        openDebriefModal();
+      });
+      document.getElementById('btnOpenDebriefTop').addEventListener('click', () => {
+        SoundFX.playClick();
+        openDebriefModal();
+      });
+
+      // Declassify Remaining 14 Files
+      document.getElementById('btnDeclassifyAll').addEventListener('click', declassifyRemainingCards);
+      document.getElementById('btnModalDeclassify').addEventListener('click', () => {
+        debriefModal.classList.add('hidden');
+        declassifyRemainingCards();
+      });
+
+      // Copy Report Buttons
+      document.getElementById('btnCopyReportBanner').addEventListener('click', copyReportToClipboard);
+      document.getElementById('btnCopyReportLedger').addEventListener('click', copyReportToClipboard);
+      document.getElementById('btnModalCopy').addEventListener('click', copyReportToClipboard);
+
+      // New Deployment Confirmation Modal
+      const confirmResetModal = document.getElementById('confirmResetModal');
+      document.getElementById('btnNewDeployment').addEventListener('click', () => {
+        SoundFX.playClick();
+        const anyFlipped = state.slots.some(s => s.flipped);
+        if (!anyFlipped) {
+          initGame(true);
+        } else {
+          confirmResetModal.classList.remove('hidden');
+        }
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        confirmResetModal.classList.add('hidden');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        confirmResetModal.classList.add('hidden');
+        SoundFX.playCardFlip();
+        initGame(true);
+      });
+      document.getElementById('btnModalNewGame').addEventListener('click', () => {
+        debriefModal.classList.add('hidden');
+        SoundFX.playCardFlip();
+        initGame(true);
+      });
+
+      // Close modals on backdrop click or Escape key
+      [inspectModal, debriefModal, protocolModal, confirmResetModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          inspectModal.classList.add('hidden');
+          debriefModal.classList.add('hidden');
+          protocolModal.classList.add('hidden');
+          confirmResetModal.classList.add('hidden');
+        }
+      });
+    });
+  </script>
+  <!-- Shared room sync: everyone with the same room code sees the same board -->
+  <script type="module">
+    import { connect } from "./dgsync.js?v=20261213b";
+    const byId = new Map(OPERATIONS_DATA.map(o => [o.id, o]));
+    const origRenderAll = renderAll;
+    let sync = null, applying = false, wasComplete = false;
+
+    window.renderAll = function () {
+      origRenderAll();
+      wasComplete = isGameComplete();
+      if (!applying) sync?.push();
+    };
+
+    const getState = () => ({
+      players: {
+        1: { name: state.players[1].name, points: state.players[1].points, claimedCodes: state.players[1].claimedCodes },
+        2: { name: state.players[2].name, points: state.players[2].points, claimedCodes: state.players[2].claimedCodes }
+      },
+      activeTurn: state.activeTurn,
+      slots: state.slots.map(s => ({ code: s.code, id: s.op.id, flipped: s.flipped, owner: s.owner })),
+      declassifiedRemaining: state.declassifiedRemaining
+    });
+
+    function applyState(d, { remote }) {
+      if (!d || !Array.isArray(d.slots) || d.slots.some(s => !byId.has(s.id))) return;
+      const before = new Set(state.slots.filter(s => s.flipped).map(s => s.code));
+      const hadAny = before.size > 0;
+      for (const pid of [1, 2]) {
+        const p = d.players?.[pid] || {};
+        state.players[pid].name = String(p.name || `AGENT ${pid}`).slice(0, 22);
+        state.players[pid].points = Number.isFinite(p.points) ? p.points : MAX_POINTS;
+        state.players[pid].claimedCodes = Array.isArray(p.claimedCodes) ? p.claimedCodes : [];
+        const input = document.getElementById(`p${pid}NameInput`);
+        if (input && document.activeElement !== input) input.value = state.players[pid].name;
+      }
+      state.activeTurn = d.activeTurn === 2 ? 2 : 1;
+      state.slots = d.slots.map(s => ({ code: s.code, op: byId.get(s.id), flipped: !!s.flipped, owner: s.owner ?? null }));
+      state.declassifiedRemaining = !!d.declassifiedRemaining;
+      const prevComplete = wasComplete;
+      applying = true;
+      try { window.renderAll(); } finally { applying = false; }
+      if (!remote) return;
+      const flippedNow = state.slots.filter(s => s.flipped && !before.has(s.code));
+      if (hadAny && !state.slots.some(s => s.flipped)) {
+        SoundFX.playCardFlip();
+        showToast("NEW DEPLOYMENT INITIALIZED — 24 OPERATIONS SHUFFLED.");
+        document.getElementById('debriefModal').classList.add('hidden');
+      } else if (flippedNow.length > 1) {
+        SoundFX.playDeclassifyChord();
+      } else if (flippedNow.length === 1) {
+        SoundFX.playCardFlip();
+      }
+      if (isGameComplete() && !prevComplete && !state.declassifiedRemaining) {
+        setTimeout(() => { SoundFX.playDeclassifyChord(); openDebriefModal(); }, 750);
+      }
+    }
+
+    // Callsign typing doesn't go through renderAll, so share it here
+    for (const pid of [1, 2]) {
+      document.getElementById(`p${pid}NameInput`)?.addEventListener('input', () => setTimeout(() => sync?.push(), 0));
+    }
+
+    sync = await connect({ key: "opselect", title: "Operation Selector", getState, applyState });
+  </script>
+</body>
+</html>
