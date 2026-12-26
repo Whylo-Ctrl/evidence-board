@@ -557,11 +557,12 @@ export function createRoom(THREE, opts) {
   const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   function moveTo(target, ms, {bob = false, done} = {}) {
     if (reducedMotion) { Object.assign(pose, target); applyPose(); done?.(); return; }
-    const from = {...pose}, dyaw = ((target.yaw - from.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const from = {...pose}, fov0 = camera.fov, dyaw = ((target.yaw - from.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     anim = {t0: performance.now(), ms, step(k, now) {
       const e = ease(k);
       for (const key of ["x", "y", "z", "pitch"]) pose[key] = from[key] + (target[key] - from[key]) * e;
       pose.yaw = from.yaw + dyaw * e;
+      camera.fov = fov0 + (fovBase - fov0) * e; camera.updateProjectionMatrix(); // undo any zoom on the way
       const stride = Math.sin(Math.PI * k), sec = (now - this.t0) / 1000;
       applyPose(bob ? Math.abs(Math.sin(sec * Math.PI * 1.9)) * 0.035 * stride : 0);
       if (k >= 1) { anim = null; done?.(); }
@@ -722,8 +723,9 @@ export function createRoom(THREE, opts) {
     }
   }
   function focusBoard() {
-    if (anim) return;
+    if (anim?.toBoard) return; // already on the way; any other move (like walking in) can be cut short
     moveTo(focusPose(), 1100, {done: () => onFocused?.()});
+    if (anim) anim.toBoard = true;
   }
   return {
     setScene(sc) { buildShell(sc.room); setLight(sc.light); audio?.setRoom(curRoom, sc.light); },
@@ -732,6 +734,7 @@ export function createRoom(THREE, opts) {
     toRoom() { moveTo(ROOM_POSE, 900); },
     fromBoard() { resize(); Object.assign(pose, focusPose()); applyPose(); moveTo(ROOM_POSE, 1100); },
     focusBoard,
+    zoomBy(f) { if (anim) return; camera.fov = THREE.MathUtils.clamp(camera.fov / f, 30, 85); camera.updateProjectionMatrix(); },
     setLookInvert(x, y) { look.invX = !!x; look.invY = !!y; },
     setWallItems,
     setAvatars,
