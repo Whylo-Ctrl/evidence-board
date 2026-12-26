@@ -515,10 +515,30 @@ export function createRoom(THREE, opts) {
       const [pos, ry] = WALL_SPOT[it.side](it.u, it.v);
       w.mesh.position.set(...pos); w.mesh.rotation.set(0, ry, 0);
       // newer items sit a hair in front of older ones so overlaps don't flicker
-      const off = 0.0004 * (i + 1), nx = Math.sin(ry), nz = Math.cos(ry);
+      if (it.front) w.mesh.position.z = BOARD_POS.z + 0.002; // laps over the board's edge
+      const off = Math.min(0.008, 0.0004 * (i + 1)), nx = Math.sin(ry), nz = Math.cos(ry);
       w.mesh.position.x += nx * off; w.mesh.position.z += nz * off;
     });
     for (const [id, w] of wallItems) if (!seen.has(id)) { wallGroup.remove(w.mesh); w.mesh.geometry.dispose(); w.mesh.material.map.dispose(); w.mesh.material.dispose(); wallItems.delete(id); }
+  }
+  // red string that reaches an item on the back wall: a thin cord that lies on the wall and climbs over the board
+  const wallCords = new THREE.Group(); scene.add(wallCords);
+  let cordKey = "[]";
+  function clearCords() { for (const m of wallCords.children) { m.geometry.dispose(); m.material.dispose(); } wallCords.clear(); }
+  function setWallStrings(list) {
+    const key = JSON.stringify(list); if (key === cordKey) return;
+    cordKey = key; clearCords();
+    for (const {a, b, color} of list) {
+      const n = 48, len = Math.hypot(b.u - a.u, b.v - a.v); if (len < 0.01) continue;
+      const mu = (a.u + b.u) / 2, mv = (a.v + b.v) / 2 - Math.min(0.06, len * 0.06), pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, s = 1 - t, u = s * s * a.u + 2 * s * t * mu + t * t * b.u, v = s * s * a.v + 2 * s * t * mv + t * t * b.v;
+        const over = Math.abs(u - BOARD_POS.x) < 1.26 && Math.abs(v - BOARD_POS.y) < 0.81;
+        const lifted = over || (t < 0.1 && a.front) || (t > 0.9 && b.front);
+        pts.push(new THREE.Vector3(u, v, (lifted ? BOARD_POS.z : -ROOM.d / 2 + 0.012) + 0.012));
+      }
+      wallCords.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.003, 6), new THREE.MeshStandardMaterial({color, roughness: 0.8})));
+    }
   }
   // what's under the pointer: a wall item, or a bare spot on a wall (not hidden behind furniture)
   function hitWall(e) {
@@ -737,6 +757,7 @@ export function createRoom(THREE, opts) {
     zoomBy(f) { if (anim) return; camera.fov = THREE.MathUtils.clamp(camera.fov / f, 30, 85); camera.updateProjectionMatrix(); },
     setLookInvert(x, y) { look.invX = !!x; look.invY = !!y; },
     setWallItems,
+    setWallStrings,
     setAvatars,
     rollDice,
     getPose() { return {mode: "room", x: +pose.x.toFixed(2), z: +pose.z.toFixed(2), yaw: +pose.yaw.toFixed(2)}; },

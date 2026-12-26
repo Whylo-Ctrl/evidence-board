@@ -976,9 +976,10 @@ function zoomToBoard() {
 function fitView(mode, animate = false) {
   const wide = innerWidth >= 700;
   if (mode === "board" || (!S.items.size && wide)) { S.fitMode = "board"; fitBox({x: BOARD.x - 140, y: BOARD.y - 230, w: BOARD.w + 280, h: BOARD.h + 400}, 1.15, animate); return; }
-  if (S.items.size) {
+  const shown = [...S.items.values()].filter(r => !hiddenOnWall(r.data));
+  if (shown.length) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const r of S.items.values()) {
+    for (const r of shown) {
       const d = r.data, w = widthOf(d), ht = r.el.offsetHeight || 220;
       x0 = Math.min(x0, d.x); y0 = Math.min(y0, d.y); x1 = Math.max(x1, d.x + w); y1 = Math.max(y1, d.y + ht);
     }
@@ -997,10 +998,27 @@ function zoomTo(wx, wy, s) {
   applyView();
 }
 const EST_H = {photo: 250, note: 160, doc: 300, case: 200, clip: 260, card: 170, map: 520};
+// The board hangs on the room's back wall, and 1000 board units are 1 metre there, so back-wall items have a spot in the board view too.
+const hiddenOnWall = d => !!d.wall && d.wall.s !== "back"; // the other three walls only show in the 3D room
+const heightOf = rec => rec.el.offsetHeight || EST_H[rec.data.type === "paper" ? rec.data.variant : rec.data.type] || 200;
+const BOARD_CX = BOARD.x + BOARD.w / 2, BOARD_CY = BOARD.y + BOARD.h / 2, BOARD_V = 1.55; // BOARD_V: height of the board's centre in the room (BOARD_POS.y in room3d.js)
+function wallToBoardView(rec) {
+  const d = rec.data;
+  d.x = Math.round(BOARD_CX + d.wall.u * 1000 - widthOf(d) / 2);
+  d.y = Math.round(BOARD_CY - (d.wall.v - BOARD_V) * 1000 - heightOf(rec) / 2);
+}
+// move an item in the board view: past the board's edge it is pinned to the wall, back over the board it is on the board again
+function moveItem(rec, x, y) {
+  const d = rec.data, w = widthOf(d), ht = heightOf(rec);
+  const onBoard = x >= BOARD.x - w * OVERHANG && x <= BOARD.x + BOARD.w - w * (1 - OVERHANG) && y >= BOARD.y - 70 && y <= BOARD.y + BOARD.h - 60 && y + ht <= BOARD.y + BOARD.h + 190;
+  if (onBoard) { delete d.wall; d.x = x; d.y = y; return; }
+  d.wall = {s: "back", u: +clamp((x + w / 2 - BOARD_CX) / 1000, -2.8, 2.8).toFixed(3), v: +clamp(BOARD_V - (y + ht / 2 - BOARD_CY) / 1000, 0.35, 2.7).toFixed(3)};
+  wallToBoardView(rec);
+}
 const toWorld = (px, py) => ({x: (px - S.view.x) / S.view.s, y: (py - S.view.y) / S.view.s});
 function freeSpot(w, hgt) {
   const c = viewCenterWorld();
-  const rects = [...S.items.values()].map(r => ({x: r.data.x, y: r.data.y, w: widthOf(r.data), h: r.el.offsetHeight || 220}));
+  const rects = [...S.items.values()].filter(r => !hiddenOnWall(r.data)).map(r => ({x: r.data.x, y: r.data.y, w: widthOf(r.data), h: r.el.offsetHeight || 220}));
   const hits = (x, y) => rects.some(r => x < r.x + r.w + 18 && x + w + 18 > r.x && y < r.y + r.h + 18 && y + hgt + 18 > r.y);
   const fit = (x, y) => ({x: Math.round(clamp(x, BOARD.x + 14, BOARD.x + BOARD.w - w - 14)), y: Math.round(clamp(y, BOARD.y + 14, BOARD.y + BOARD.h - hgt - 14))});
   for (let ring = 0; ring < 8; ring++) {
@@ -1115,11 +1133,12 @@ function buildContent(rec, id, d) {
 }
 function place(rec) {
   const d = rec.data, el = rec.el;
+  if (d.wall?.s === "back") wallToBoardView(rec);
   el.style.left = d.x + "px"; el.style.top = d.y + "px";
   el.style.zIndex = d.z || 1;
   el.style.setProperty("--rot", (d.rot || 0) + "deg");
   el.style.setProperty("--pin", colorHex(S.players[d.by]?.color));
-  el.classList.toggle("onwall", !!d.wall);
+  el.classList.toggle("onwall", hiddenOnWall(d));
 }
 function renderItem(id, raw) {
   const d = sanitize(raw);
@@ -1131,9 +1150,9 @@ function renderItem(id, raw) {
     world.insertBefore(rec.el, strings);
     S.items.set(id, rec);
   }
-  if (G && G.type === "item" && G.id === id && G.moved) { d.x = rec.data.x; d.y = rec.data.y; d.z = rec.data.z; }
+  if (G && G.type === "item" && G.id === id && G.moved) { d.x = rec.data.x; d.y = rec.data.y; d.z = rec.data.z; if (rec.data.wall) d.wall = rec.data.wall; else delete d.wall; }
   rec.data = d;
-  const key = JSON.stringify({...d, x: 0, y: 0, z: 0, rot: 0, by: 0});
+  const key = JSON.stringify({...d, x: 0, y: 0, z: 0, rot: 0, by: 0, wall: 0});
   if (key !== rec.key) { rec.key = key; buildContent(rec, id, d); }
   place(rec);
   updateLinksFor(id);
@@ -1181,7 +1200,7 @@ function renderLink(id, raw) {
 }
 function pinPoint(id) {
   const r = S.items.get(id);
-  return r && !r.data.wall ? {x: r.data.x + widthOf(r.data) / 2, y: r.data.y + PIN_Y} : null; // strings only show between items on the board
+  return r && !hiddenOnWall(r.data) ? {x: r.data.x + widthOf(r.data) / 2, y: r.data.y + PIN_Y} : null; // strings show between items on the board and the wall behind it
 }
 const itemPinHex = itemId => colorHex(S.players[S.items.get(itemId)?.data.by]?.color);
 function placeHead(hg, p, hex) {
@@ -1446,7 +1465,7 @@ function handleItemTap(id) {
 async function askRemove(id) {
   const rec = S.items.get(id);
   if (!rec) return;
-  const ok = await confirmBox(`Remove this ${kindName(rec.data)} from the board? Any strings tied to it will be cut too.`, "Remove");
+  const ok = await confirmBox(`Remove this ${kindName(rec.data)} from the ${rec.data.wall ? "wall" : "board"}? Any strings tied to it will be cut too.`, "Remove");
   if (!ok || !S.items.has(id)) return;
   S.store.removeItem(S.code, id, linksOf(id)).catch(saveFailed);
   deselect();
@@ -1458,7 +1477,7 @@ const pointers = new Map();
 let G = null;
 function itemWrite(id) {
   const d = S.items.get(id)?.data;
-  if (d) S.store.updateItem(S.code, id, {x: Math.round(d.x), y: Math.round(d.y), z: d.z}).catch(() => {});
+  if (d) S.store.updateItem(S.code, id, {x: Math.round(d.x), y: Math.round(d.y), z: d.z, wall: d.wall || null}).catch(() => {});
 }
 board.addEventListener("pointerdown", e => {
   animId++; S.viewTouched = true;
@@ -1531,9 +1550,7 @@ addEventListener("pointermove", e => {
   } else if (G.type === "item") {
     const rec = S.items.get(G.id);
     if (!rec) { G = null; return; }
-    const w = widthOf(rec.data);
-    rec.data.x = clamp(G.ox + dx / S.view.s, BOARD.x - w * OVERHANG, BOARD.x + BOARD.w - w * (1 - OVERHANG));
-    rec.data.y = clamp(G.oy + dy / S.view.s, BOARD.y - 70, BOARD.y + BOARD.h - 60);
+    moveItem(rec, G.ox + dx / S.view.s, G.oy + dy / S.view.s);
     place(rec); updateLinksFor(G.id);
     const now = performance.now();
     clearTimeout(G.timer);
@@ -1585,12 +1602,8 @@ world.addEventListener("keydown", e => {
   else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); askRemove(id); }
   else if (e.key.startsWith("Arrow")) {
     e.preventDefault();
-    const step = e.shiftKey ? 40 : 10, w = widthOf(rec.data);
-    if (e.key === "ArrowLeft") rec.data.x -= step;
-    if (e.key === "ArrowRight") rec.data.x += step;
-    if (e.key === "ArrowUp") rec.data.y -= step;
-    if (e.key === "ArrowDown") rec.data.y += step;
-    rec.data.x = clamp(rec.data.x, BOARD.x - w * OVERHANG, BOARD.x + BOARD.w - w * (1 - OVERHANG)); rec.data.y = clamp(rec.data.y, BOARD.y - 70, BOARD.y + BOARD.h - 60);
+    const step = e.shiftKey ? 40 : 10;
+    moveItem(rec, rec.data.x + (e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0), rec.data.y + (e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0));
     place(rec); updateLinksFor(id); itemWrite(id);
   }
 });
@@ -2041,6 +2054,7 @@ function paintBoard() {
   // string, sagging a little between pins
   ctx.lineCap = "round";
   for (const rec of S.links.values()) {
+    if (S.items.get(rec.data.a)?.data.wall || S.items.get(rec.data.b)?.data.wall) continue; // reaches the wall: paintWalls strings it up in 3D
     const a = pinPoint(rec.data.a), b = pinPoint(rec.data.b); if (!a || !b) continue;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + Math.min(60, Math.hypot(b.x - a.x, b.y - a.y) * 0.06);
     ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(a.x + 2, a.y + 4); ctx.quadraticCurveTo(mx + 2, my + 4, b.x + 2, b.y + 4); ctx.stroke();
@@ -2065,6 +2079,8 @@ function paintBoard() {
 }
 // items pinned to the room's walls: each painted onto its own little picture for the 3D room
 const wallCanvases = new Map();
+// a back-wall item that laps over the board's edge has to sit in front of the board
+const overBoard = rec => { const w = rec.data.wall; return !!w && w.s === "back" && Math.abs(w.u) < (BOARD.w + widthOf(rec.data)) / 2000 && Math.abs(w.v - BOARD_V) < (BOARD.h + heightOf(rec)) / 2000; };
 function paintWalls() {
   if (!R3) return;
   const list = [], pad = 70, sc = TOUCH ? 1.2 : 1.8;
@@ -2078,10 +2094,16 @@ function paintWalls() {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch);
     ctx.setTransform(sc, 0, 0, sc, (pad - d.x) * sc, (pad - d.y) * sc);
     paintItem(ctx, id, rec);
-    list.push({id, side: d.wall.s, u: d.wall.u, v: d.wall.v, canvas: c, w: (w + pad * 2) / 1000, h: (hh + pad * 2) / 1000});
+    list.push({id, side: d.wall.s, u: d.wall.u, v: d.wall.v, canvas: c, w: (w + pad * 2) / 1000, h: (hh + pad * 2) / 1000, front: overBoard(rec)});
   }
   for (const id of [...wallCanvases.keys()]) if (!S.items.get(id)?.data.wall) wallCanvases.delete(id);
   R3.setWallItems(list);
+  const cords = [], spot = (p, rec) => ({u: (p.x - BOARD_CX) / 1000, v: BOARD_V - (p.y - BOARD_CY) / 1000, front: !rec.data.wall || overBoard(rec)});
+  for (const {data: l} of S.links.values()) {
+    const ra = S.items.get(l.a), rb = S.items.get(l.b), a = pinPoint(l.a), b = pinPoint(l.b);
+    if (a && b && (ra.data.wall || rb.data.wall)) cords.push({a: spot(a, ra), b: spot(b, rb), color: STRING_COLORS[l.color] || STRING_COLORS.red});
+  }
+  R3.setWallStrings(cords);
 }
 // clicking a bare wall spot pins something there; clicking a wall item opens its menu
 let wallMove = null;
@@ -2138,7 +2160,7 @@ async function openExplore(opts = {}) {
   $("#viewBtn").textContent = "Board"; $("#viewBtn").title = "Zoom in to the board";
   if (!boardCanvas) { boardCanvas = document.createElement("canvas"); const big = !TOUCH; boardCanvas.width = big ? 2048 : 1400; boardCanvas.height = Math.round(boardCanvas.width * (BOARD.h + TEX_MARGIN * 2) / (BOARD.w + TEX_MARGIN * 2)); }
   if (!R3mods) {
-    const [THREE, mod] = await Promise.all([import("three"), import("./room3d.js?v=20261225a")]);
+    const [THREE, mod] = await Promise.all([import("three"), import("./room3d.js?v=20261225b")]);
     const addons = {};
     await Promise.all((TOUCH ? ADDONS_PHONE : ADDONS_ALL).map(p => import("three/addons/" + p).then(m => Object.assign(addons, m)).catch(() => {})));
     R3mods = [THREE, mod, addons];
