@@ -105,3 +105,4 @@ Two more pages share the same Firebase rooms, so everyone with the same 4-charac
 - **Operational Toll Dossier** (`after-action-dossier.html`): pick one card in each of three acts to build the after-action record and its penalties.
 
 Open a page, then type a room code or tap **Start a new room**. Tap **Invite** in the bottom-left corner to copy a link that joins the same room.
+
